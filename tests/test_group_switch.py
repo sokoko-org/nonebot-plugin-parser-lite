@@ -150,9 +150,8 @@ async def test_private_superuser_controls_current_or_target_user(switch_state):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("enabled", [False, True])
-@pytest.mark.parametrize("operation", ["write_text", "replace"])
 async def test_failed_save_keeps_memory_and_disk_unchanged_and_can_retry(
-    switch_state, monkeypatch, enabled, operation
+    switch_state, monkeypatch, enabled
 ):
     key = f"QQClient_GROUP_{TARGET_GROUP}"
     await switches.init_disabled_targets()
@@ -160,13 +159,25 @@ async def test_failed_save_keeps_memory_and_disk_unchanged_and_can_retry(
     original = switches._DISABLED_TARGETS_SET.copy()
     saved = await switches._DISABLED_TARGETS_PATH.read_text(encoding="utf-8")
     with monkeypatch.context() as patch:
-        patch.setattr(Path, operation, AsyncMock(side_effect=OSError("disk failure")))
+        patch.setattr(Path, "write_text", AsyncMock(side_effect=OSError("disk failure")))
         with pytest.raises(OSError, match="disk failure"):
             await switches.set_target_enabled(key, enabled=enabled)
     assert switches._DISABLED_TARGETS_SET == original
     assert await switches._DISABLED_TARGETS_PATH.read_text(encoding="utf-8") == saved
-    assert not await switches._DISABLED_TARGETS_PATH.with_suffix(".json.tmp").exists()
     assert await switches.set_target_enabled(key, enabled=enabled)
     switches._DISABLED_TARGETS_SET.clear()
     await switches.init_disabled_targets()
     assert (key not in switches._DISABLED_TARGETS_SET) == enabled
+
+
+def test_plugin_registers_single_startup_hook():
+    """插件内的启动逻辑统一由 matchers._on_startup 按序调度"""
+    import nonebot
+
+    from nonebot_plugin_parser_lite import matchers as plugin_matchers
+
+    funcs = nonebot.get_driver()._lifespan._startup_funcs
+    plugin_funcs = [
+        f for f in funcs if f.__module__.startswith("nonebot_plugin_parser_lite")
+    ]
+    assert plugin_funcs == [plugin_matchers._on_startup]

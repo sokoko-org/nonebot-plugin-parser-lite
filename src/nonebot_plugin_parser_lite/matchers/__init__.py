@@ -34,7 +34,7 @@ from ..render.image import warmup_themes
 from ..stats import STATS, close_stats
 from ..utils.cache import CacheManager
 from ..utils.common import LimitedSizeDict
-from .filter import _make_target_key
+from .filter import _make_target_key, init_disabled_targets
 from .limit import ParseCooldown, ParseState
 from .rule import Searched, SearchResult, _extract_text, on_keyword_regex
 from .stats import handle_global_stats as handle_global_stats
@@ -65,7 +65,12 @@ driver = get_driver()
 @driver.on_startup
 async def _on_startup() -> None:
     """插件统一启动入口"""
-    # 预热缓存索引与主题/字体
+    await data_dir.mkdir(parents=True, exist_ok=True)
+    await config_dir.mkdir(parents=True, exist_ok=True)
+    await cache_dir.mkdir(parents=True, exist_ok=True)
+
+    await init_disabled_targets()
+
     try:
         await CacheManager.warmup_all()
     except Exception as e:
@@ -75,7 +80,6 @@ async def _on_startup() -> None:
     except Exception as e:
         logger.exception(f"预热主题/字体失败: {e!r}")
 
-    # 加载启用的解析器并注册统一匹配规则
     REGISTRY.load()
     logger.info(f"启用平台: {', '.join(sorted(REGISTRY.enabled_platforms))}")
 
@@ -85,14 +89,8 @@ async def _on_startup() -> None:
     matcher = on_keyword_regex(*patterns)
     matcher.append_handler(parser_handler)
 
-    # 注册平台专属的附加匹配器
     register_extra_matchers()
 
-    await data_dir.mkdir(parents=True, exist_ok=True)
-    await config_dir.mkdir(parents=True, exist_ok=True)
-    await cache_dir.mkdir(parents=True, exist_ok=True)
-
-    # 逐个执行各解析器自身的启动钩子
     await REGISTRY.run_startup()
 
 

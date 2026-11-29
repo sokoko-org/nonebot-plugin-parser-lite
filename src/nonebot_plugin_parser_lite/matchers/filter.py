@@ -1,7 +1,6 @@
 import asyncio
 import json
 
-from nonebot import get_driver
 from nonebot.adapters import Bot, Event
 from nonebot.permission import SUPERUSER
 from nonebot.rule import to_me
@@ -16,15 +15,10 @@ _DISABLED_TARGETS_LOCK = asyncio.Lock()
 
 
 async def _write_disabled_targets(targets: set[str]) -> None:
-    temp_path = _DISABLED_TARGETS_PATH.with_suffix(".json.tmp")
-    try:
-        await temp_path.write_text(
-            json.dumps(sorted(targets), ensure_ascii=False),
-            encoding="utf-8",
-        )
-        await temp_path.replace(_DISABLED_TARGETS_PATH)
-    finally:
-        await temp_path.unlink(missing_ok=True)
+    await _DISABLED_TARGETS_PATH.write_text(
+        json.dumps(sorted(targets), ensure_ascii=False),
+        encoding="utf-8",
+    )
 
 
 async def set_target_enabled(target_key: str, enabled: bool) -> bool:
@@ -59,7 +53,6 @@ def _make_target_key(session: Uninfo, target: str | None = None) -> str:
     return "_".join(parts)
 
 
-@get_driver().on_startup
 async def init_disabled_targets() -> None:
     """初始化关闭解析的名单"""
     async with _DISABLED_TARGETS_LOCK:
