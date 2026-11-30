@@ -167,12 +167,11 @@ def _append_paragraph(
 def _append_opus_summary(
     result: ParseResult, summary: dynamic_pb2.ModuleOpusSummary
 ) -> None:
+    # summary.covers 只是图片预览，与同条动态 dyn_draw.items 的图片完全相同，
+    # 图片统一由 dyn_draw / module_paragraph 渲染，这里只取文字，避免重复
     for paragraph in (summary.title, summary.summary):
         if paragraph and paragraph.WhichOneof("content") == "text":
             result.content.extend(_text_node_items(paragraph.text.nodes))
-    for item in summary.covers:
-        if item.src:
-            result.content.append(Creator.image(url=item.src))
 
 
 def _append_forward(
