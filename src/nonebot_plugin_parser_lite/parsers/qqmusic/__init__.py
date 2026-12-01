@@ -1,5 +1,8 @@
+import asyncio
+from collections.abc import AsyncGenerator
 from typing import ClassVar
 
+from ...config import pconfig
 from ..base import (
     BaseParser,
     ContentItem,
@@ -9,12 +12,25 @@ from ..base import (
     PlatformEnum,
     handle,
 )
+from .client import LOGIN_TYPE_WX, QQMusicClient, QQMusicCredential
+from .login import QQMusicQRLogin, QRState
+
+_STATE_TEXT = {
+    QRState.SCANNED: "二维码已扫描，请在设备上确认登录",
+    QRState.EXPIRED: "二维码已过期",
+    QRState.REFUSED: "用户取消登录",
+}
 
 
 class QQMusicParser(BaseParser):
     platform: ClassVar[Platform] = Platform(
         name=PlatformEnum.QQMUSIC, display_name="QQ音乐"
     )
+
+    def __init__(self):
+        super().__init__()
+        self.client = QQMusicClient(pconfig.config_dir / "qqmusic_credential.json")
+        self._qr_login: QQMusicQRLogin | None = None
 
     # https://c6.y.qq.com/base/fcgi-bin/u?__=R8HMYy74qYwf
     @handle("c6.y.qq.com/base/fcgi-bin/u", params={"__": {}})
@@ -52,46 +68,84 @@ class QQMusicParser(BaseParser):
         return await self._parse_qqmusic(searched["songid"])
 
     async def _parse_qqmusic(self, music_id: str):
-        resp = await self.httpx.get(
-            "https://parse-api.sokoko.org/api/qq/song",
-            params={"music_id": music_id, "quality": "high"},
+        track = await self.client.track(music_id)
+        (audio_url, quality), lyric = await asyncio.gather(
+            self.client.song_url(track), self.client.lyric(track)
         )
-        data = resp.json()
-        if data["code"] != 200:
-            raise ParseException(f"接口返回错误: {data}")
-        music_data = data["data"]
-        mid = music_data["id"]
-        audio_url = music_data["download_url"]
-        if not audio_url.startswith("http"):
-            raise ParseException("无效音乐URL")
-        duration = music_data["duration_seconds"]
+        mid = track["mid"]
+        duration = int(track.get("interval") or 0)
         audio_content = self.create_audio(
             url_or_task=audio_url, duration=duration, cache_key=f"qqmusic:{mid}"
         )
         dis_dura = audio_content.display_duration
 
+        album = track.get("album") or {}
+        singers = track.get("singer") or []
         contents: list[ContentItem] = []
-        if cover_url := music_data["cover"]:
+        if album_mid := album.get("pmid") or album.get("mid"):
+            cover_url = (
+                f"https://y.qq.com/music/photo_new/T002R800x800M000{album_mid}.jpg"
+            )
             contents.append(self.create_image(cover_url, need_send=False))
 
         contents.append(audio_content)
-        if lyric := music_data["lyric"]:
+        if lyric:
             contents.append(lyric)
-        quality = music_data["quality"]["name"]
 
         extra = {
-            "album": music_data["album"],
+            "album": album.get("title") or album.get("name") or "",
             "info": f"时长: {dis_dura} | {quality}",
             "type": "audio",
             "type_tag": "音乐",
         }
 
+        singer_mid = singers[0].get("pmid") or singers[0].get("mid") if singers else ""
         return self.result(
-            title=music_data["title"],
+            title=track.get("title") or track.get("name") or "",
             author=self.create_author(
-                name=music_data["artist"], avatar_url=music_data["artist_pic"]
+                name="、".join(singer.get("name", "") for singer in singers),
+                avatar_url=(
+                    f"https://y.qq.com/music/photo_new/T001R800x800M000{singer_mid}.jpg"
+                    if singer_mid
+                    else None
+                ),
             ),
-            url=f"https://y.qq.com/n/yqq/song/{mid}",
+            url=f"https://y.qq.com/n/ryqq_v2/songDetail/{mid}",
             content=contents,
             extra=extra,
         )
+
+    async def login_with_qrcode(self, login_type: int) -> bytes:
+        """生成扫码登录二维码；login_type 1=微信 2=QQ"""
+        if self._qr_login is not None:
+            await self._qr_login.aclose()
+        self._qr_login = QQMusicQRLogin(self.client, login_type)
+        return await self._qr_login.qrcode()
+
+    async def check_qr_state(self) -> AsyncGenerator[str]:
+        """轮询扫码状态"""
+        login = self._qr_login
+        if login is None:
+            yield "请先生成二维码"
+            return
+        try:
+            async for state in login.wait():
+                if isinstance(state, QQMusicCredential):
+                    await self.client.save_credential(state)
+                    kind = "微信" if state.login_type == LOGIN_TYPE_WX else "QQ"
+                    yield f"QQ 音乐{kind}登录成功"
+                    return
+                if message := _STATE_TEXT.get(state):
+                    yield message
+        except ParseException as exc:
+            yield f"登录失败: {exc.message}"
+        finally:
+            await login.aclose()
+            if self._qr_login is login:
+                self._qr_login = None
+
+    async def aclose(self) -> None:
+        if self._qr_login is not None:
+            await self._qr_login.aclose()
+        await self.client.aclose()
+        await super().aclose()
