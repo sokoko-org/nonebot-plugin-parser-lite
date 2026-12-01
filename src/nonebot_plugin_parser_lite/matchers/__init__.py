@@ -24,6 +24,7 @@ from ..config import pconfig
 from ..constants import PlatformEnum
 from ..delivery import send_with_media_fallback
 from ..download import DOWNLOADER
+from ..exception import ParseException
 from ..helper import UniHelper
 from ..parsers.base import BaseParser, ParseResult
 from ..parsers.registry import REGISTRY
@@ -42,6 +43,7 @@ from .stats import handle_stats as handle_stats
 
 if TYPE_CHECKING:
     from ..parsers.bilibili import BilibiliParser
+    from ..parsers.qqmusic import QQMusicParser
 
 # 缓存结果
 _RESULT_CACHE = LimitedSizeDict[str, ParseResult](max_size=50)
@@ -207,6 +209,43 @@ async def _parse_and_send(
 def register_extra_matchers() -> None:
     """注册平台专属的附加匹配器"""
     _register_bilibili_matchers()
+    _register_qqmusic_matchers()
+
+
+def _register_qqmusic_matchers() -> None:
+    qqp = cast(
+        "QQMusicParser | None",
+        REGISTRY.get_parser_by_platform(PlatformEnum.QQMUSIC),
+    )
+    if qqp is None:
+        return
+
+    @on_alconna(
+        Alconna("qqlogin", Args["way?", str]),
+        block=True,
+        permission=SUPERUSER,
+        rule=to_me(),
+    ).handle()
+    async def _(way: Match[str]):
+        choice = way.result.lower() if way.available else "qq"
+        if choice not in {"wx", "微信", "qq"}:
+            await UniMessage("用法: qqlogin [wx|qq]，默认QQ扫码").finish()
+        login_type = 2 if choice == "qq" else 1
+        try:
+            qrcode = await qqp.login_with_qrcode(login_type)
+        except ParseException as exc:
+            await UniMessage(f"生成二维码失败: {exc.message}").finish()
+        tip = "请使用微信扫码" if login_type == 1 else "请使用手机 QQ 扫码"
+        last_receipt: Receipt | None = await (
+            UniMessage(tip) + await UniHelper.img_seg(qrcode)
+        ).send()
+        async for msg in qqp.check_qr_state():
+            if last_receipt is not None:
+                try:
+                    await last_receipt.recall()
+                except Exception:
+                    logger.exception("尝试撤回上一条消息失败")
+            last_receipt = await UniMessage(msg).send()
 
 
 def _register_bilibili_matchers() -> None:
