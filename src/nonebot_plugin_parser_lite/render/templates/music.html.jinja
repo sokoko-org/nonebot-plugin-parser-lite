@@ -85,12 +85,10 @@
                             <i class="fa-icon fa-music text-xs"></i><span>歌词</span>
                         </div>
                         <div class="space-y-1">
-                            {% set lines = namespace(shown=0) %}
                             {% for raw in ns.lyric.split('\n') %}
                                 {% set line = raw.split(']')|last|trim %}
-                                {% if line and lines.shown < 6 %}
+                                {% if line %}
                                     <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{{ line }}</p>
-                                    {% set lines.shown = lines.shown + 1 %}
                                 {% endif %}
                             {% endfor %}
                         </div>
