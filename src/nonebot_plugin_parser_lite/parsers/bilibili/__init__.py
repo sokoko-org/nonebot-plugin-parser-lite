@@ -243,6 +243,9 @@ class BilibiliParser(BaseParser):
             ),
             title=bangumi_info.title,
             url=bangumi_info.share_url,
+            embed_url=f"https://player.bilibili.com/player.html?episodeId={ep_id}&autoplay=1&poster=1"
+            if ep_id
+            else None,
         )
 
     @handle("b23.tv", r"b23\.tv/[0-9a-zA-Z._?%&+\-=/#]+")
@@ -463,7 +466,7 @@ class BilibiliParser(BaseParser):
             stats=stats,
             comments=processed_comments,
             ai_summary=ai_summary,
-            embed_url=f"https://player.bilibili.com/player.html?aid={video.aid}&autoplay=1&p={page_num}",
+            embed_url=f"https://player.bilibili.com/player.html?aid={video.aid}&autoplay=1&poster=1&p={page_num}",
         )
 
     async def parse_dynamic_or_opus(self, dynamic_id: str):
