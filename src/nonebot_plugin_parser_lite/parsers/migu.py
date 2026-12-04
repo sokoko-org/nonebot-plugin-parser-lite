@@ -96,18 +96,19 @@ class MiguParser(BaseParser):
         music_data = data["data"]
         mid = music_data["id"]
         audio_url = music_data["download_url"]
-        if not audio_url.startswith("http"):
-            raise ParseException("无效音乐URL")
         duration = music_data["duration_seconds"]
-        audio_content = self.create_audio(
-            url_or_task=audio_url, duration=duration, cache_key=f"migu:{mid}"
-        )
 
         contents: list[ContentItem] = []
         if cover_url := music_data["cover"]:
             contents.append(self.create_image(cover_url, need_send=False))
 
-        contents.append(audio_content)
+        if audio_url:
+            contents.append(
+                self.create_audio(
+                    url_or_task=audio_url, duration=duration, cache_key=f"migu:{mid}"
+                )
+            )
+
         if lyric := music_data["lyric"]:
             contents.append(lyric)
 
