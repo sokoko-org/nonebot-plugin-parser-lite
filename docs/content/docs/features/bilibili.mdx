@@ -29,7 +29,7 @@ icon: Tv
 | `av01` | AV1 | 部分设备可能无法播放 |
 | `unknown` | 未知 | 兜底 |
 
-如需完全避免兼容性问题，只保留一项：`plite_bili_video_codes=["avc"]`。
+只保留 `avc` 可避免兼容性问题：`plite_bili_video_codes=["avc"]`。
 
 ## 音质
 
@@ -61,7 +61,7 @@ plite_bsb_api_base="https://example.com"
 plite_bsb_categories=["sponsor", "selfpromo"]
 ```
 
-`plite_bsb_categories` 在配置了服务地址时必填，可选分类以服务提供者给出的分类列表为准。
+`plite_bsb_categories` 必填，可选分类以服务提供者为准。
 
 ## 识别范围
 

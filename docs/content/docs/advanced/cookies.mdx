@@ -14,7 +14,18 @@ icon: KeyRound
 @机器人 blogin
 ```
 
-机器人会发送二维码，使用 B 站 App 扫码确认即可，凭证会保存到插件配置目录的 `bilibili_credential.json`，并由插件自动刷新。登录后可获取更高的清晰度与更稳定的接口访问。
+使用 B 站 App 扫码确认。凭证保存到插件配置目录的 `bilibili_credential.json` 并自动刷新，登录后可获取更高清晰度。
+
+## QQ 音乐扫码登录
+
+QQ 音乐需要登录后才能解析。向机器人发送（需要 @，仅 SUPERUSER）：
+
+```text
+@机器人 qqlogin      # 手机 QQ 扫码
+@机器人 qqlogin wx   # 微信扫码
+```
+
+凭证保存到插件配置目录的 `qqmusic_credential.json` 并自动刷新。
 
 ## 知乎
 
@@ -34,7 +45,7 @@ plite_zhihu_ck="z_c0=xxxx; d_c0=xxxx; _xsrf=xxxx"
 plite_linuxdo_ck="xxxx"
 ```
 
-首次请求成功后，服务器更新的 Cookie 会保存到插件配置目录的 `linuxdo_cookies.txt`。配置项非空时优先使用配置并补齐缓存；清空配置项后才使用缓存文件。
+服务器更新的 Cookie 会缓存到插件配置目录的 `linuxdo_cookies.txt`，仅在配置项为空时使用。
 
 ## X (Twitter)
 

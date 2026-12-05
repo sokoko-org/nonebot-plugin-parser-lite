@@ -4,7 +4,7 @@
 
 <p align="center">
   基于 <a href="https://github.com/nonebot/nonebot2">NoneBot2</a> 的多平台链接分享解析插件。<br>
-  自动识别分享链接、BV 号与小程序卡片，提取视频、图文、音频与热评，并渲染成适合群聊直接浏览的卡片。
+  自动识别分享链接、BV 号与小程序卡片，渲染成可在群聊直接浏览的卡片。
 </p>
 
 <p align="center">
@@ -30,11 +30,9 @@
 
 ## 核心能力
 
-> 分享链接、短链、BV / av 号、小程序与分享卡片 → 自动识别 → 媒体解析 → 卡片渲染与发送
-
 - **32 个平台** — B 站、抖音、微博、小红书、知乎、贴吧等内容平台，以及网易云、QQ 音乐等 6 个音乐平台。
-- **零指令触发** — 群友发链接即解析，无需复制资源地址或记忆命令。
-- **评论区与富文本** — 热评、楼中楼、贴纸、投票、引用与 Live Photo 一并渲染进卡片。
+- **零指令触发** — 发链接即解析。
+- **评论区与富文本** — 热评、楼中楼、贴纸、投票、引用与 Live Photo。
 - **灵活的发送方式** — 自由组合卡片 / 正文 / 视频 / 音频，支持合并转发与懒下载。
 - **可替换的主题** — Jinja2 + CSS 渲染主题，按时间自动切换日夜模式，见 [主题商店](https://github.com/sokoko-org/nonebot-plugin-parser-themes)。
 
@@ -46,13 +44,14 @@
 uv add git+https://github.com/sokoko-org/nonebot-plugin-parser-lite.git --branch main
 ```
 
-加载插件后在群里发一条链接即可，所有配置都有默认值。pip 安装、指定版本与手动安装见 [快速开始](https://parser-docs.sokoko.org/docs/guide/quick-start/)；不使用 NoneBot 请看 [独立版](https://parser-docs.sokoko.org/docs/standalone/)。
+加载插件后发一条链接即可。其他安装方式见 [快速开始](https://parser-docs.sokoko.org/docs/guide/quick-start/)。
 
 ## 常用指令
 
 - `@机器人 开启解析` / `@机器人 关闭解析` — 开关当前会话的解析。
 - `bm <BV号>` — 下载 B 站音频，也可引用一条链接后发送。
 - `@机器人 blogin` — 扫码登录 B 站，仅超级用户。
+- `@机器人 qqlogin [qq|wx]` — 扫码登录 QQ 音乐，仅超级用户。
 - `@机器人 解析统计` / `@机器人 全局解析统计` — 查看解析趋势与平台排行，[效果预览](https://parser-docs.sokoko.org/docs/features/stats/)。
 
 ## 文档与社区
@@ -68,7 +67,7 @@ uv add git+https://github.com/sokoko-org/nonebot-plugin-parser-lite.git --branch
 - [LoCCai/nonebot-plugin-parser-m](https://github.com/LoCCai/nonebot-plugin-parser-m) — 本项目基于此项目开发并大幅重构
 - [adrienbrault/blitz-py](https://github.com/adrienbrault/blitz-py) — 高性能高兼容的渲染引擎
 
-以及更多参考项目与贡献者，完整名单见 [致谢与许可](https://parser-docs.sokoko.org/docs/about/credits/)。
+完整名单见 [致谢与许可](https://parser-docs.sokoko.org/docs/about/credits/)。
 
 <p align="center">
   <a href="https://github.com/sokoko-org/nonebot-plugin-parser-lite/graphs/contributors">

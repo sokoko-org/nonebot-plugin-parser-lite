@@ -59,7 +59,7 @@ plite_parse_dedup_minutes=30
 | `plite_use_base64` | `false` | 媒体以 base64 发送 |
 
 <Callout type="warn" title="关于 base64">
-  编解码与传输 base64 会占用更多内存、CPU 与带宽，甚至可能导致 WebSocket 连接崩溃。仅推荐 NoneBot 与协议端**不在同一台机器**时开启。
+  会占用更多内存、CPU 与带宽，可能导致 WebSocket 断连。仅在 NoneBot 与协议端**不在同一台机器**时开启。
 </Callout>
 
 ## 渲染
@@ -98,7 +98,7 @@ plite_parse_dedup_minutes=30
 plite_media_speedup_rules=["bilibili:123456:1.25"]
 ```
 
-规则在启动时校验，平台不存在或倍速不是数字会直接报错，避免静默失效。
+规则在启动时校验，格式错误会直接报错。
 
 ## Cookie
 
