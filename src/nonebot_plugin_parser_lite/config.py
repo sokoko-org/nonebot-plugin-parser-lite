@@ -133,7 +133,7 @@ class Config(BaseModel):
     plite_media_transcode_concurrency: int = 1
     """媒体倍速并发操作数"""
     plite_bsb_api_base: str | None = None
-    """哔哩哔哩空降服务地址, wiki: https://github.com/hanydd/BilibiliSponsorBlock/wiki/API"""
+    """哔哩哔哩空降服务地址, wiki: https://deepwiki.com/hanydd/BilibiliSponsorBlock / https://wiki.sponsor.ajay.app/w/API_Docs"""
     plite_bsb_categories: list[str] = []
     """参与裁切的片段分类，配置了服务地址时必填"""
     plite_stats_max_days: int = 365
