@@ -12,6 +12,7 @@ from .types import (
     FragLink,
     FragText,
     FragVideo,
+    FragVoice,
     Post,
     Posts,
 )
@@ -51,7 +52,6 @@ async def pack_req(data: bytes) -> bytes:
         + f"\r\n--{boundary}--\r\n".encode()
     )
 
-    # 设置 Content-Type，带上固定 boundary
     response = await DOWNLOADER.client.post(
         "http://tiebac.baidu.com/c/f/pb/page",
         headers={
@@ -92,62 +92,43 @@ def build_content(posts: Posts) -> list[ContentItem]:
 
     :return: 富文本内容列表
     """
-    contents: list[ContentItem] = [posts.thread.title]
+    content: list[ContentItem] = [posts.thread.title]
 
-    # 提取帖子正文
     for part in posts.objs[0].contents.objs:
         if isinstance(part, FragText):
-            contents.append(part.text)
+            content.append(part.text)
         elif isinstance(part, FragEmoji):
-            contents.append(
+            content.append(
                 Creator.sticker(
-                    url=f"https://gsp0.baidu.com/5aAHeD3nKhI2p27j8IqW0jdnxx1xbK/tb/editor/images/client/{part.id}.png",
+                    url=STICKER_CDN.format(platform="tieba", name=part.id),
                     size="small",
                     desc=part.desc,
                 )
             )
         elif isinstance(part, FragImage):
-            contents.append(
-                Creator.graphic(
-                    url=part.origin_src,
-                    ext_headers={"Referer": "https://tieba.baidu.com/"},
-                )
-            )
+            content.append(Creator.graphic(url=part.origin_src))
         elif isinstance(part, FragAt):
-            # 如果上一项是文本，则追加到上一项末尾
-            if contents and isinstance(contents[-1], str):
-                contents[-1] += f"@{part.text} "
-            else:
-                contents.append(f"@{part.text} ")
+            content.append(f"@{part.text} ")
         elif isinstance(part, FragLink):
-            url_str = str(part.url)
-            if contents and isinstance(contents[-1], str):
-                contents[-1] += url_str
-            else:
-                contents.append(url_str)
+            content.append(Creator.link(url=str(part.url), title=part.title))
         elif isinstance(part, FragVideo):
-            contents.append(
+            content.append(
                 Creator.video(
                     url_or_task=part.src,
                     cover_url=part.cover_src,
                     duration=part.duration,
-                    ext_headers={"Referer": "https://tieba.baidu.com/"},
                 )
             )
-        # 经过测试，所有帖子中的语音均无法播放，无法进行地址捕获
-        # 现在好像也发不了这玩意了
-        # 最近的语音消息在2018年
-        # elif isinstance(part, FragVoice):
-        #     contents.append(
-        #         Creator.audio(
-        #             url_or_task=part.md5,
-        #             duration=part.duration,
-        #             ext_headers={"Referer": "https://tieba.baidu.com/"},
-        #         )
-        #     )
+        elif isinstance(part, FragVoice):
+            content.append(
+                Creator.audio(
+                    url_or_task=f"https://tiebac.baidu.com/c/p/voice?voice_md5={part.md5}&play_from=pb_voice_play",  # amr
+                    duration=part.duration,
+                )
+            )
 
     if vote := posts.thread.vote_info:
-        contents.append(
+        content.append(
             Creator.poll(
                 options=[
                     PollOption(text=option.text, votes=option.vote_num)
@@ -160,7 +141,7 @@ def build_content(posts: Posts) -> list[ContentItem]:
             )
         )
 
-    return contents
+    return content
 
 
 def build_comment(contents: Contents) -> list[ContentItem]:
@@ -187,6 +168,13 @@ def build_comment(contents: Contents) -> list[ContentItem]:
             content.append(f"@{part.text} ")
         elif isinstance(part, FragLink):
             content.append(Creator.link(url=str(part.url), title=part.title))
+        elif isinstance(part, FragVoice):
+            content.append(
+                Creator.audio(
+                    url_or_task=f"https://tiebac.baidu.com/c/p/voice?voice_md5={part.md5}&play_from=pb_voice_play",  # amr
+                    duration=part.duration,
+                )
+            )
     return content
 
 
@@ -205,7 +193,6 @@ def build_comments(posts: list[Post]) -> list[Comment]:
             id=post.user.portrait,
             location=post.user.ip,
         )
-        # 处理楼中楼评论
         child_posts = []
         if post.comments:
             child_posts.extend(

@@ -384,11 +384,8 @@ def _speedup_label(item: AudioVideoContent) -> str | None:
 
 
 async def _display_size(item: MediaContent) -> str:
-    try:
-        async with _resource_limit.get() or contextlib.nullcontext():
-            return await item.get_display_size()
-    except Exception:
-        return "未知大小"
+    async with _resource_limit.get() or contextlib.nullcontext():
+        return await item.get_display_size()
 
 
 def _task_url(item: MediaContent) -> str | None:
