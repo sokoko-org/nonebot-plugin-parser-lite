@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc" font-family="'Microsoft YaHei UI','Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Source Han Sans SC','Segoe UI',Arial,sans-serif">
   <title id="title">nonebot-plugin-parser-lite</title>
   <desc id="desc">NoneBot2 链接分享解析插件：左右两侧为插件实际渲染出的 B 站与小红书卡片。</desc>
-  <defs><linearGradient id="mark" x1="5" y1="4" x2="27" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#4FD9CF" /><stop offset="1" stop-color="#1F9E95" /></linearGradient>
+  <defs>
     <style>
       .bg { fill: #FBF9FC; }
       .t-primary { fill: #1B1820; }
@@ -67,10 +67,9 @@
       <g transform="translate(346.1 0)"><rect width="66.1" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#FB7299" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">B 站</text></g><g transform="translate(420.2 0)"><rect width="64.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#FE2C55" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">抖音</text></g><g transform="translate(492.2 0)"><rect width="64.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#E6162D" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">微博</text></g><g transform="translate(564.2 0)"><rect width="77.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#FF2442" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">小红书</text></g><g transform="translate(649.2 0)"><rect width="64.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#1772F6" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">知乎</text></g><g transform="translate(721.2 0)"><rect width="64.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#3388FF" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">贴吧</text></g><g transform="translate(793.2 0)"><rect width="60.6" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#8A8F98" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">+26</text></g>
     </g>
 
-    <g transform="translate(470 344)">
-      <g transform="scale(.9375)"><path fill="url(#mark)" fill-rule="evenodd" d="M11 4H21A6 6 0 0 1 27 10V15A6 6 0 0 1 21 21H12V24.5A3.5 3.5 0 0 1 5 24.5V10A6 6 0 0 1 11 4ZM14.25 8.5H21.75A1.25 1.25 0 0 1 21.75 11H14.25A1.25 1.25 0 0 1 14.25 8.5ZM14.25 13.5H18.75A1.25 1.25 0 0 1 18.75 16H14.25A1.25 1.25 0 0 1 14.25 13.5Z" /><circle cx="24" cy="25.5" r="3.5" fill="#F0447F" /></g>
-      <text x="42" y="14" font-size="16" font-weight="700" class="t-primary" fill="#1B1820">nonebot-plugin-parser-lite</text>
-      <text x="42" y="30" font-size="10.5" letter-spacing=".3" class="t-muted" fill="#6F6876">Parse · Render · Deliver</text>
+    <g transform="translate(600 344)" text-anchor="middle">
+      <text x="0" y="14" font-size="16" font-weight="700" class="t-primary" fill="#1B1820">nonebot-plugin-parser-lite</text>
+      <text x="0" y="30" font-size="10.5" letter-spacing=".3" class="t-muted" fill="#6F6876">Parse · Render · Deliver</text>
     </g>
   </g>
 </svg>

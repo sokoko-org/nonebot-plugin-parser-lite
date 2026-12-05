@@ -3,8 +3,6 @@
 import Link from 'next/link'
 import { useRef } from 'react'
 
-import { Logo } from '@/components/logo'
-
 import { lerp, segment, useReducedMotion, useScrollProgress } from './use-scroll'
 
 const cards = [
@@ -73,7 +71,6 @@ export function FeatureDeck() {
                 {/* 正面：牌背 */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-3xl border border-white/10 bg-[radial-gradient(circle_at_30%_20%,#1d5652,#0b1716_70%)] text-white shadow-2xl [backface-visibility:hidden]">
                   <Corner />
-                  <Logo className="size-14" />
                   <p className="font-mono text-xs tracking-[0.35em] text-white/60">PARSER LITE</p>
                   <p className="text-sm text-white/80">继续滚动，翻开看看</p>
                 </div>
