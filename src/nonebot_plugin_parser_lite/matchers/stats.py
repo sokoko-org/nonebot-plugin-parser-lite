@@ -28,13 +28,13 @@ async def send_stats(days: Match[int], target: str | None) -> None:
     _, image = await render_stats_image(summary, platform_names=platform_names())
     await UniMessage(await UniHelper.img_seg(image)).send(reply_to=True)
 
-
 @on_alconna(
     Alconna("解析统计", Args["days?", int]),
     rule=to_me(),
     permission=SUPERUSER | ADMIN(),
     block=True,
 ).handle()
+@UniHelper.with_reaction
 async def handle_stats(session: Uninfo, days: Match[int]):
     """查看当前会话的解析统计"""
     await send_stats(days, _make_target_key(session))
@@ -46,6 +46,7 @@ async def handle_stats(session: Uninfo, days: Match[int]):
     permission=SUPERUSER,
     block=True,
 ).handle()
+@UniHelper.with_reaction
 async def handle_global_stats(days: Match[int]):
     """查看所有会话的解析统计与会话排行"""
     await send_stats(days, None)
