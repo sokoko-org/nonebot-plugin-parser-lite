@@ -465,7 +465,7 @@ class Stat(_message.Message):
     aid: _builtins.int
     """稿件avid"""
     view: _builtins.int
-    """播放数(当屏蔽时为-1)"""
+    """播放数(当屏蔽时不存在)"""
     danmaku: _builtins.int
     """弹幕数"""
     reply: _builtins.int
