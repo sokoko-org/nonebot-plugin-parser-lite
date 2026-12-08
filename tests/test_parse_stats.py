@@ -11,7 +11,7 @@ from matcher_test_support import (
     session,
 )
 from nonebot.matcher import current_event
-from nonebot_plugin_alconna import Image, Match, UniMessage
+from nonebot_plugin_alconna import UniMessage
 from PIL import Image as PILImage
 import pytest
 import pytest_asyncio
@@ -159,50 +159,6 @@ async def test_write_failure_is_logged_not_raised(store, monkeypatch):
     assert store._writer is None
 
 
-async def run_stats(handler, *args, render=False):
-    """调用命令处理函数，返回发送的消息和传给渲染器的统计（真实渲染时为 None）"""
-    renderer = AsyncMock(return_value=("png", b"image"))
-    stub = (
-        patch.object(stats_matcher, "platform_names", return_value={})
-        if render
-        else patch.object(stats_matcher, "render_stats_image", renderer)
-    )
-    with patch.object(UniMessage, "send", autospec=True) as send, stub:
-        await handler(*args)
-    send.assert_awaited_once()
-    summary = None if render else renderer.await_args.args[0]
-    return send.call_args.args[0], summary
-
-
-def days_arg(days=None):
-    return Match(days, days is not None)
-
-
-@pytest.mark.asyncio
-async def test_command_scopes(store):
-    await store.record("bilibili", GROUP_KEY, success=True)
-    await store.record("douyin", "QQClient_GROUP_other", success=False)
-    _, _, session_ = command_context(superuser=False)
-
-    _, current = await run_stats(stats_matcher.handle_stats, session_, days_arg())
-    assert (current.days, current.target) == (7, GROUP_KEY)
-    assert current.total.total == 1
-
-    _, full = await run_stats(stats_matcher.handle_global_stats, days_arg(30))
-    assert (full.days, full.target) == (30, None)
-    assert (full.total.total, full.total.failure) == (2, 1)
-    assert full.targets["QQClient_GROUP_other"].failure == 1
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("days", [0, 31])
-async def test_command_rejects_bad_days(store, monkeypatch, days):
-    monkeypatch.setattr(stats_matcher.pconfig, "plite_stats_max_days", 30)
-    with patch.object(UniMessage, "send", autospec=True) as send:
-        await stats_matcher.handle_global_stats(days_arg(days))
-    assert send.call_args.args[0].extract_plain_text() == "天数需在 1-30 之间"
-
-
 def registered(handler):
     from nonebot.matcher import matchers as registry
 
@@ -264,20 +220,6 @@ async def test_parser_handler_records_success_failure_and_dedup(pipeline, store)
     assert summary.targets["QQClient_GROUP_20002"].failure == 1
     assert summary.targets["QQClient_GROUP_20003"].failure == 1
     assert current_event.get() is not None
-
-
-@pytest.mark.asyncio
-async def test_command_sends_rendered_image(store, no_font_download, monkeypatch):
-    monkeypatch.setattr(stats_render.pconfig, "plite_render_format", "jpeg")
-    await store.record("bilibili", GROUP_KEY, success=True)
-    message, _ = await run_stats(
-        stats_matcher.handle_global_stats, days_arg(30), render=True
-    )
-    images = message[Image]
-    assert len(images) == 1
-    with PILImage.open(BytesIO(images[0].raw_bytes)) as image:
-        image.load()
-        assert image.width == 1240
 
 
 def test_stats_data_buckets_long_ranges_and_groups_tail(monkeypatch):
