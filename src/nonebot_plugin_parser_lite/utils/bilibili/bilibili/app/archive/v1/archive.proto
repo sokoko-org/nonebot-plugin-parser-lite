@@ -179,7 +179,7 @@ message StaffInfo {
 message Stat {
 	// 稿件avid
 	int64 aid = 1;
-	// 播放数(当屏蔽时为-1)
+	// 播放数(当屏蔽时不存在)
 	int32 view = 2;
 	// 弹幕数
 	int32 danmaku = 3;
