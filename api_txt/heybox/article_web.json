@@ -1,0 +1,342 @@
+{
+  "msg": "",
+  "result": {
+    "ads_banner": [],
+    "h_src": "",
+    "link": {
+      "has_video": 0,
+      "is_only_me_view": false,
+      "vote_info": null,
+      "linkid": 187550351,
+      "userid": 75671264,
+      "title": "大二大模型实习，独立开发招聘agent过程",
+      "description": "背景介绍：本人是大二升大三的一名双非计算机学生，今年四月在Boss上乱投，在宁波找到一份大模型实习。大概在5月，上司让我做一个能够辅助 HR 筛选简历的智能体。项目做到现在，我觉得最值得记录的不是功能本身，而是它的开发过程。一开始我想的是：怎么让 Agen",
+      "content": [
+        {
+          "text": "<h2>背景介绍：</h2><p class=\"hb-editor-block-selected\">本人是大二升大三的一名双非计算机学生，今年四月在Boss上乱投，在宁波找到一份大模型实习。大概在5月，上司让我做一个能够辅助 HR 筛选简历的智能体。</p><p>项目做到现在，我觉得最值得记录的不是功能本身，而是它的开发过程。</p><p class=\"hb-editor-block-selected\">一开始我想的是：怎么让 Agent 做更多事。做到后面，我反而越来越在意：怎么让软件本身更适合被 Agent 调用。</p><p class=\"hb-editor-block-selected\">（嫌主包啰嗦的可以直接去看收获的第三点，我觉得真很有意义！）</p><h3>第一阶段：先找现成工具，让 Agent 组合起来</h3><p>刚接到需求时，我先去 GitHub 找已有项目，找到了一套比较原子化的 CLI，可以完成登录、获取岗位信息等操作。</p><p><img data-height=\"584\" data-original=\"https://imgheybox.max-c.com/bbs/2026/08/07/78f2aec0eb1d3a950cb2c0caa5464546/thumb.png\" data-width=\"1372\"/></p><h4 class=\"img-desc\">就是这个项目</h4><p>我的第一反应很自然：</p><p>既然每个小能力已经存在，那让 Agent 按顺序调用，不就能组成完整流程了吗？</p><p>于是第一版就只用了 Skill去编排这些cli：</p><p>Skill 负责告诉 Agent：先调用什么、参数怎么传、成功后做什么、失败后怎么办。</p><p>简单任务下，这种方式确实很快。我第一次真正感受到：Agent 很适合把分散的工具快速组合成一个可运行的流程。然后就推出了最初的版本：</p><p><img data-height=\"324\" data-original=\"https://imgheybox.max-c.com/bbs/2026/08/07/3961287a0e71f8a0c2e8c1e9140de2d4/thumb.png\" data-width=\"1488\"/></p><h4 class=\"img-desc\">我发布的第一个版本！</h4><p></p><h3>第二阶段：和HR交流后真实需求来了，现成工具不够用了</h3><p>后来和 HR 沟通实际需求后，我发现原来的 CLI 覆盖不了完整流程。</p><p>HR说他们希望在推荐牛人页面进行筛选，而不是沟通页面，其次筛选完以后找起来特别麻烦。这些功能在原项目都没有，需要自创。</p><p>于是我开始研究源码，接触到 Playwright、CDP 和浏览器自动化，然后自己补功能。</p><p>项目里逐渐出现越来越多 Python 脚本。</p><p>路径依赖下，我的做法还是一样：继续用 Skill 告诉 Agent，每个脚本怎么调用。</p><p>功能越来越完整，但新的问题也出现了。</p><p></p><h3>第三阶段：Skill 越来越重</h3><p>脚本少的时候，Skill 很简单。</p><p>脚本一多，它就开始需要解释参数、顺序、文件位置、失败处理、人工确认、任务状态……</p><p>慢慢地，我发现自己像是在用自然语言写一套程序逻辑。</p><p>比如：</p><p>原cli中用boss me来检测有没有登录进去，但是它总是在事实上没登录，却报已经登录，导致后续流程全报错，我就需要在skill中说，真正登录的情况是要用boss job list，如果能看到真实返回值才是真登录。</p><p>这些其实都不是 Agent 需要“思考”的事情。它们应该由程序保证。</p><p>于是我开始意识到：问题不一定是skill中的 Prompt 写得不好，而可能是工具接口设计得不好！</p><p></p><h3>第四阶段：统一 CLI，把规则收回程序</h3><p>后来我就开始想，上面那个大佬的项目是怎么做的，为什么不需要一堆脚本，只需要一个cli就完成所有任务了。在ChatGPT的讲解下，我决定重构项目，把分散的脚本收敛到统一 CLI。</p><p><img data-height=\"530\" data-original=\"https://imgheybox.max-c.com/bbs/2026/08/07/3153ba7e67e6fd515efa94f17afa2a4d/thumb.png\" data-width=\"873\"/></p><h4 class=\"img-desc\">现有的cli</h4><p>这样以后，Agent 不再需要知道某个 Python 文件在哪里，只需要理解几个业务动作：开始任务、获取候选人、评分、生成报告、查看状态。</p><p>同时，我把越来越多规则放回程序里，包括任务隔离、参数校验、结构化状态和异常返回。</p><p>为了处理 Windows 下 PowerShell 的中文编码和参数传递问题，后来又增加了统一 Runner。</p><p>最后的效果反而很明显：</p><p>原本需要多个 Skill 才能解释清楚的流程，逐渐收敛成了一个很短的总说明。agent工作也更高效，token消耗也更少。</p><p>到这里我才发现：</p><p>我做的已经不只是“写脚本给 Agent 调”，而是在给 Agent 设计一层稳定的软件接口！</p><p><img data-height=\"900\" data-original=\"https://imgheybox.max-c.com/bbs/2026/08/07/9fa1bcfb798e8f489b2056f4fa07dd23/thumb.png\" data-width=\"1024\"/></p><h4 class=\"img-desc\">现在的已经不怎么变的版本</h4><p>最后我有3个收获想分享给大家！</p><h3>1. 很多 Agent 问题，最后其实是软件工程问题</h3><p>早期不同任务会误用历史数据，我一开始想靠 Skill 提醒 Agent，后来直接用独立任务状态把它从程序层解决了。（每开启一个任务绑定一个runid，不允许复用之前的runid）</p><p>收获：能由程序保证的规则，就不要依赖 Agent 记住。</p><h3>2. 自然语言可以模糊，工具接口不能模糊</h3><p>用户可以和agent说“再筛一批”，Agent 可以理解这句话；但真正调用程序时，当前任务、数量、执行结果都必须明确。（Agent得理解tool的调用方式，明白结果码含义，否则经常因传参报错）</p><p>收获：Human → Agent 可以灵活，Agent → Tool 应该尽可能确定。</p><h3>3. Agent-native 或许是未来AIAgent开发的趋势</h3><p>到最后我总结我的项目时，我和ChatGPT讨论，发现我的最终项目和agent-native的理念很像：</p><p><img data-height=\"731\" data-original=\"https://imgheybox.max-c.com/bbs/2026/08/07/a5652818573e75e0a76bb4f42f586e84/thumb.png\" data-width=\"973\"/></p><h4 class=\"img-desc\">agent-native概念</h4><blockquote><p class=\"hb-editor-block-selected\">      Agent不是单独的“聊天机器人”，它和UI共享同一套数据库和操作能力——用户点按钮做的事，发消息让Agent也能做；Agent做的事，界面上也实时可见。</p></blockquote><p class=\"hb-editor-block-selected\">我从始至终都是agent先行，最后设计的cli也是让agent能舒服调用，它的行为最后等价于用户在操控boss。</p><p>简而言之，相当于我给boss做了一个agent适配层，让它像用户一样可以去操控boss网页。我认为未来许多软件都可能为agent设计一套接口，让agent融入进去，就真能代替用户进行一些操纵。这项事情的推进或许会增生很多相关岗位，又或者说后端开发需要新的能力，为agent设计合适的接口。（我真觉得这个观点很有意思，不知道有没有人看到这，或者能来评论区点拨迷津下）</p><p>回头看，这个项目的路线并不漂亮。从现成 CLI，到 Skill 编排，再到自己写脚本，最后才逐渐收敛到统一工具层。但也正因为第一版真的跑起来过，我才知道后面为什么需要重构。</p><p>第一版解决的是：能不能做。</p><p>后面的工作解决的是：怎么让它稳定地做。</p><p>这可能也是这个项目目前给我最大的收获：</p><h3>让 Agent 会调用工具并不难，真正困难的是把真实的软件能力整理成 Agent 能长期稳定调用的工具。</h3>",
+          "type": "html"
+        },
+        {
+          "type": "img",
+          "url": "https://imgheybox1.max-c.com/bbs/2026/08/07/78f2aec0eb1d3a950cb2c0caa5464546/thumb.png?imageMogr2/auto-orient/ignore-error/1/format/webp/thumbnail/850x1450%3E"
+        },
+        {
+          "type": "img",
+          "url": "https://imgheybox1.max-c.com/bbs/2026/08/07/3961287a0e71f8a0c2e8c1e9140de2d4/thumb.png?imageMogr2/auto-orient/ignore-error/1/format/webp/thumbnail/850x1450%3E"
+        },
+        {
+          "type": "img",
+          "url": "https://imgheybox1.max-c.com/bbs/2026/08/07/3153ba7e67e6fd515efa94f17afa2a4d/thumb.png?imageMogr2/auto-orient/ignore-error/1/format/webp/thumbnail/850x1450%3E"
+        },
+        {
+          "type": "img",
+          "url": "https://imgheybox1.max-c.com/bbs/2026/08/07/9fa1bcfb798e8f489b2056f4fa07dd23/thumb.png?imageMogr2/auto-orient/ignore-error/1/format/webp/thumbnail/850x1450%3E"
+        },
+        {
+          "type": "img",
+          "url": "https://imgheybox1.max-c.com/bbs/2026/08/07/a5652818573e75e0a76bb4f42f586e84/thumb.png?imageMogr2/auto-orient/ignore-error/1/format/webp/thumbnail/850x1450%3E"
+        },
+        {
+          "type": "simple_card",
+          "simple_card": {
+            "icon": "{\"url\":\"https://imgheybox1.max-c.com/oa/2025/12/02/50144150efa917312a18a6983793d0a8.png\",\"color\":\"#000000#FFFFFF\"}",
+            "title": "相关搜索",
+            "desc": "Agent native 理念",
+            "first_appear_protocol": "heybox://{\"protocol_type\":\"trackData\",\"path\":\"/bbs/guide_card/v2\",\"type\":\"3\",\"addition\":{\"id\":\"187550351\",\"query\":\"Agent native 理念\",\"query_id\":\"2176264581\",\"relevant_query_src\":\"[\\\"llm_v7\\\"]\",\"src\":\"relevant_search\",\"sub_entry_src\":\"simple_card\"}}",
+            "protocol": "heybox://{\"protocol_type\":\"multi_protocol\",\"protocols\":[{\"protocol_type\":\"openRouterPath\",\"path\":\"/search\",\"params\":{\"auto_query\":\"Agent native 理念\",\"disable_new_result_vc\":1,\"initial_search_request_params\":{\"relevant_link_id\":\"187550351\"},\"quick_from\":\"link_relevant_search\"}},{\"protocol_type\":\"trackData\",\"path\":\"/bbs/guide_card\",\"type\":\"4\",\"addition\":{\"id\":\"187550351\",\"query\":\"Agent native 理念\",\"query_id\":\"2176264581\",\"relevant_query_src\":\"[\\\"llm_v7\\\"]\",\"src\":\"relevant_search\",\"sub_entry_src\":\"simple_card\"}}]}"
+          }
+        }
+      ],
+      "link_tag": 1,
+      "is_web": 1,
+      "create_at": 1786098444,
+      "modify_at": 1787061103,
+      "share_url": "https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&h_src=YXBwX3NoYXJl&link_id=b62b72437d6c&new_post_share_style_v2=0",
+      "up": 402,
+      "battery": {
+        "charge_limits": [],
+        "charged": false,
+        "enabled": 1,
+        "count": 137
+      },
+      "is_article": 1,
+      "ip_location": "浙江",
+      "poster": {
+        "userid": 75671264,
+        "username": "含含光光",
+        "avatar": "https://imgheybox1.max-c.com/avatar/2025/05/26/62183e942042a1d99eca8713d35c1902.jpeg?imageMogr2/thumbnail/100x100%3E",
+        "avartar": "https://imgheybox1.max-c.com/avatar/2025/05/26/62183e942042a1d99eca8713d35c1902.jpeg?imageMogr2/thumbnail/100x100%3E",
+        "level_info": {
+          "status": 1,
+          "level": 16
+        },
+        "medal": [
+          {
+            "level": 0,
+            "medal_id": 55,
+            "name": "中级作者",
+            "description": "达到作者等级 3 级",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/04/18/254d29440c5e601c85a5f1f9af124c3e.png",
+            "achieved": 1,
+            "wear": 1
+          }
+        ],
+        "medals": [
+          {
+            "level": 0,
+            "medal_id": 55,
+            "name": "中级作者",
+            "description": "达到作者等级 3 级",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/04/18/254d29440c5e601c85a5f1f9af124c3e.png",
+            "achieved": 1,
+            "wear": 1
+          },
+          {
+            "achieved": 0,
+            "wear": 0,
+            "level": 0,
+            "medal_id": 31,
+            "name": "个人认证",
+            "description": "说明：UP主、主播、职业选手等个人认证",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/05/08/b171206ef2c0f9efb99ae94eafcba019.png"
+          },
+          {
+            "achieved": 0,
+            "wear": 0,
+            "level": 0,
+            "medal_id": 47,
+            "name": "小试牛刀",
+            "description": "累计消费 10 元",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/04/18/c4a0aee5a87444d73e85d4aa9f15fd0d.png"
+          },
+          {
+            "achieved": 0,
+            "wear": 0,
+            "level": 0,
+            "medal_id": 44,
+            "name": "百科贡献者",
+            "description": "获得 50 点百科经验",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/04/18/d375efa8709e69c7e373dc886edd3640.png"
+          }
+        ]
+      },
+      "topics": [
+        {
+          "topic_id": 550000,
+          "name": "职场工作",
+          "pic_url": "https://imgheybox1.max-c.com/oa/2023/04/07/e419a588bbf9136276b0c8dea819454d.png",
+          "app_id": -1,
+          "hot_value_v2": 4388784.75
+        },
+        {
+          "topic_id": 549999,
+          "name": "校园生活",
+          "pic_url": "https://imgheybox1.max-c.com/oa/2023/04/07/d8aefa15304e0596921d16a7e5638355.png",
+          "app_id": -1,
+          "hot_value_v2": 17387093.25
+        }
+      ],
+      "hashtags": [
+        {
+          "name": "实习",
+          "hashtag_id": 4781
+        },
+        {
+          "name": "ai",
+          "hashtag_id": 123839
+        },
+        {
+          "name": "计算机",
+          "hashtag_id": 8493
+        },
+        {
+          "name": "agent",
+          "hashtag_id": 459415
+        }
+      ],
+      "feedback": [
+        {
+          "cate": "favour",
+          "text": "不感兴趣",
+          "col_count": 2,
+          "desc": "(选择后将减少相似推荐)",
+          "options": [
+            {
+              "reason": 3,
+              "text": "不喜欢该社区: 职场工作",
+              "topic_id": 550000,
+              "topic_name": "职场工作",
+              "event_id": "550000"
+            },
+            {
+              "reason": 3,
+              "text": "不喜欢该社区: 校园生活",
+              "topic_id": 549999,
+              "topic_name": "校园生活",
+              "event_id": "549999"
+            },
+            {
+              "reason": 8,
+              "text": "不喜欢该作者: 含含光光",
+              "user_id": 75671264,
+              "user_name": "含含光光",
+              "event_id": "75671264"
+            },
+            {
+              "reason": 18,
+              "text": "不喜欢该内容",
+              "event_id": "187550351"
+            }
+          ]
+        },
+        {
+          "cate": "report",
+          "text": "内容反馈",
+          "col_count": 2,
+          "options": [
+            {
+              "reason": 23,
+              "text": "软文广告",
+              "event_id": "187550351"
+            },
+            {
+              "reason": 27,
+              "text": "标题党",
+              "event_id": "187550351"
+            },
+            {
+              "reason": 28,
+              "text": "不实炒作",
+              "event_id": "187550351"
+            },
+            {
+              "reason": 29,
+              "text": "AI生成",
+              "event_id": "187550351"
+            },
+            {
+              "reason": 24,
+              "text": "内容低俗",
+              "event_id": "187550351"
+            },
+            {
+              "reason": 30,
+              "text": "分区错误",
+              "event_id": "187550351"
+            },
+            {
+              "reason": 10,
+              "text": "内容质量差",
+              "event_id": "187550351"
+            },
+            {
+              "reason": 22,
+              "text": "内容不适",
+              "event_id": "187550351"
+            }
+          ]
+        }
+      ],
+      "show_user_battery_botton": 1,
+      "plan_tags": [
+        {
+          "name": "文章计划",
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/hashtag\",\"params\":{\"tag\":\"文章计划\"}}",
+          "key": "article",
+          "pic_url": "https://imgheybox1.max-c.com/oa/2024/03/13/1c207cb36ecd1115339b5f7f47bce14b.png"
+        }
+      ],
+      "content_tags": [
+        {
+          "icon": "https://imgheybox1.max-c.com/oa/2023/04/07/e419a588bbf9136276b0c8dea819454d.png",
+          "text": "职场工作",
+          "style_type": 1,
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/topic\",\"params\":{\"h_src\":\"\",\"page\":\"link\",\"topic_id\":\"550000\"}}",
+          "bg_color": "#F3F4F5#232526",
+          "text_color": "#14191E#CCCDCE",
+          "align": "top"
+        },
+        {
+          "icon": "https://imgheybox1.max-c.com/oa/2023/04/07/d8aefa15304e0596921d16a7e5638355.png",
+          "text": "校园生活",
+          "style_type": 1,
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/topic\",\"params\":{\"h_src\":\"\",\"page\":\"link\",\"topic_id\":\"549999\"}}",
+          "bg_color": "#F3F4F5#232526",
+          "text_color": "#14191E#CCCDCE",
+          "align": "top"
+        },
+        {
+          "icon": "{\"url\":\"https://imgheybox1.max-c.com/oa/2024/07/30/912b6ed8dba7f938a45fe00bddc0d697.png\",\"color\":\"#004B96#66B3FF\"}",
+          "text": "文章计划",
+          "style_type": 2,
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/hashtag\",\"params\":{\"tag\":\"文章计划\"}}",
+          "bg_color": "#1A004B96#1A66B3FF",
+          "text_color": "#004B96#66B3FF",
+          "align": "bottom"
+        },
+        {
+          "icon": "{\"url\":\"https://imgheybox1.max-c.com/oa/2024/07/30/912b6ed8dba7f938a45fe00bddc0d697.png\",\"color\":\"#004B96#66B3FF\"}",
+          "text": "实习",
+          "style_type": 2,
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/hashtag\",\"params\":{\"tag\":\"实习\"}}",
+          "bg_color": "#1A004B96#1A66B3FF",
+          "text_color": "#004B96#66B3FF",
+          "align": "bottom"
+        },
+        {
+          "icon": "{\"url\":\"https://imgheybox1.max-c.com/oa/2024/07/30/912b6ed8dba7f938a45fe00bddc0d697.png\",\"color\":\"#004B96#66B3FF\"}",
+          "text": "ai",
+          "style_type": 2,
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/hashtag\",\"params\":{\"tag\":\"ai\"}}",
+          "bg_color": "#1A004B96#1A66B3FF",
+          "text_color": "#004B96#66B3FF",
+          "align": "bottom"
+        },
+        {
+          "icon": "{\"url\":\"https://imgheybox1.max-c.com/oa/2024/07/30/912b6ed8dba7f938a45fe00bddc0d697.png\",\"color\":\"#004B96#66B3FF\"}",
+          "text": "计算机",
+          "style_type": 2,
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/hashtag\",\"params\":{\"tag\":\"计算机\"}}",
+          "bg_color": "#1A004B96#1A66B3FF",
+          "text_color": "#004B96#66B3FF",
+          "align": "bottom"
+        },
+        {
+          "icon": "{\"url\":\"https://imgheybox1.max-c.com/oa/2024/07/30/912b6ed8dba7f938a45fe00bddc0d697.png\",\"color\":\"#004B96#66B3FF\"}",
+          "text": "agent",
+          "style_type": 2,
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/hashtag\",\"params\":{\"tag\":\"agent\"}}",
+          "bg_color": "#1A004B96#1A66B3FF",
+          "text_color": "#004B96#66B3FF",
+          "align": "bottom"
+        }
+      ],
+      "thumb": "https://imgheybox1.max-c.com/bbs/2026/08/07/dc2eab366ceca795cefdc1440effc805/thumb.png?imageMogr2/auto-orient/ignore-error/1/format/webp/thumbnail/1125x600%3E",
+      "abtest": {
+        "link_detail_layout_v1": "1",
+        "enable_new_bbs_comment_style_v3": "1"
+      },
+      "news_show": 1,
+      "link_web_time_format": 1,
+      "link_web_view_format": 1,
+      "link_web_origin_format": 1,
+      "original": 1,
+      "declaration": "1",
+      "source": "",
+      "post_declaration_v2": {
+        "content_source_desc": "原创",
+        "source_faq_desc": "未经授权禁止转载或摘编"
+      }
+    },
+    "show_user_subscribe_botton": 1,
+    "current_user": {
+      "heybox_id": 0,
+      "is_award_link": 0,
+      "is_favour": 0,
+      "follow_status": 0,
+      "avatar": "",
+      "username": ""
+    }
+  },
+  "status": "ok"
+}

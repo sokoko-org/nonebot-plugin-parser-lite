@@ -1,0 +1,208 @@
+{
+  "msg": "",
+  "result": {
+    "ads_banner": [],
+    "h_src": "",
+    "link": {
+      "description": "",
+      "has_video": 0,
+      "is_article": 0,
+      "hashtags": [],
+      "show_user_battery_botton": 0,
+      "is_only_me_view": false,
+      "vote_info": null,
+      "linkid": 198720995,
+      "userid": 69016084,
+      "title": "来山西上学好舒服呀",
+      "content": [
+        {
+          "text": "",
+          "type": "text"
+        },
+        {
+          "text": "/storage/emulated/0/Android/data/com.max.xiaoheihe/cache/optimizer_output/4e9934cc1c911ff5c5c8be91e4133e30fc6f8cd29bc2d977d152954425701e9b@1280.0x1280.0.jpeg",
+          "type": "img",
+          "url": "https://imgheybox1.max-c.com/bbs/2026/12/06/9a98b84531c4b029dc9f8e6810faaf65/thumb.jpeg?imageMogr2/auto-orient/ignore-error/1/format/webp/thumbnail/850x1450%3E"
+        },
+        {
+          "text": "/storage/emulated/0/Android/data/com.max.xiaoheihe/cache/optimizer_output/3347bb76c59c6dbc59caa1e856d5d01a85f32b3ab4738f118aad5bcb03f09a20@1280.0x1280.0.jpeg",
+          "type": "img",
+          "url": "https://imgheybox1.max-c.com/bbs/2026/12/06/2fdeac290b1ba2c4c364a7151a07cc2f/thumb.jpeg?imageMogr2/auto-orient/ignore-error/1/format/webp/thumbnail/850x1450%3E"
+        }
+      ],
+      "link_tag": 27,
+      "is_web": 1,
+      "create_at": 1796562063,
+      "modify_at": 1796957131,
+      "share_url": "https://api.xiaoheihe.cn/v3/bbs/app/api/web/share?h_camp=link&h_src=YXBwX3NoYXJl&link_id=8c5372edf0c0&new_post_share_style_v2=0",
+      "up": 116,
+      "ip_location": "山西",
+      "poster": {
+        "medal": [],
+        "userid": 69016084,
+        "username": "草布小子",
+        "avatar": "https://imgheybox1.max-c.com/avatar/2026/06/23/0f4f54cac3a2831c5120e09b5dd5af5d.jpeg?imageMogr2/thumbnail/100x100%3E",
+        "avartar": "https://imgheybox1.max-c.com/avatar/2026/06/23/0f4f54cac3a2831c5120e09b5dd5af5d.jpeg?imageMogr2/thumbnail/100x100%3E",
+        "avatar_decoration": {
+          "src_url": "https://imgheybox1.max-c.com/oa/2026/08/17/3a40bffe02581859d24650fd02e475b4.png",
+          "src_type": "image"
+        },
+        "level_info": {
+          "status": 1,
+          "level": 10
+        },
+        "medals": [
+          {
+            "achieved": 0,
+            "wear": 0,
+            "level": 0,
+            "medal_id": 31,
+            "name": "个人认证",
+            "description": "说明：UP主、主播、职业选手等个人认证",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/05/08/b171206ef2c0f9efb99ae94eafcba019.png"
+          },
+          {
+            "achieved": 0,
+            "wear": 0,
+            "level": 0,
+            "medal_id": 55,
+            "name": "新人作者",
+            "description": "达到作者等级 1 级",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/04/18/254d29440c5e601c85a5f1f9af124c3e.png"
+          },
+          {
+            "achieved": 0,
+            "wear": 0,
+            "level": 0,
+            "medal_id": 47,
+            "name": "小试牛刀",
+            "description": "累计消费 10 元",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/04/18/c4a0aee5a87444d73e85d4aa9f15fd0d.png"
+          },
+          {
+            "achieved": 0,
+            "wear": 0,
+            "level": 0,
+            "medal_id": 44,
+            "name": "百科贡献者",
+            "description": "获得 50 点百科经验",
+            "img_url": "https://imgheybox1.max-c.com/oa/2023/04/18/d375efa8709e69c7e373dc886edd3640.png"
+          }
+        ]
+      },
+      "topics": [
+        {
+          "topic_id": 549999,
+          "name": "校园生活",
+          "pic_url": "https://imgheybox1.max-c.com/oa/2023/04/07/d8aefa15304e0596921d16a7e5638355.png",
+          "app_id": -1,
+          "hot_value_v2": 17387093.25
+        }
+      ],
+      "feedback": [
+        {
+          "cate": "favour",
+          "text": "不感兴趣",
+          "col_count": 2,
+          "desc": "(选择后将减少相似推荐)",
+          "options": [
+            {
+              "reason": 3,
+              "text": "不喜欢该社区: 校园生活",
+              "topic_id": 549999,
+              "topic_name": "校园生活",
+              "event_id": "549999"
+            },
+            {
+              "reason": 8,
+              "text": "不喜欢该作者: 草布小子",
+              "user_id": 69016084,
+              "user_name": "草布小子",
+              "event_id": "69016084"
+            },
+            {
+              "reason": 18,
+              "text": "不喜欢该内容",
+              "event_id": "198720995"
+            }
+          ]
+        },
+        {
+          "cate": "report",
+          "text": "内容反馈",
+          "col_count": 2,
+          "options": [
+            {
+              "reason": 23,
+              "text": "软文广告",
+              "event_id": "198720995"
+            },
+            {
+              "reason": 27,
+              "text": "标题党",
+              "event_id": "198720995"
+            },
+            {
+              "reason": 28,
+              "text": "不实炒作",
+              "event_id": "198720995"
+            },
+            {
+              "reason": 29,
+              "text": "AI生成",
+              "event_id": "198720995"
+            },
+            {
+              "reason": 24,
+              "text": "内容低俗",
+              "event_id": "198720995"
+            },
+            {
+              "reason": 30,
+              "text": "分区错误",
+              "event_id": "198720995"
+            },
+            {
+              "reason": 10,
+              "text": "内容质量差",
+              "event_id": "198720995"
+            },
+            {
+              "reason": 22,
+              "text": "内容不适",
+              "event_id": "198720995"
+            }
+          ]
+        }
+      ],
+      "content_tags": [
+        {
+          "icon": "https://imgheybox1.max-c.com/oa/2023/04/07/d8aefa15304e0596921d16a7e5638355.png",
+          "text": "校园生活",
+          "style_type": 1,
+          "protocol": "heybox://{\"protocol_type\":\"openRouterPath\",\"path\":\"/bbs/topic\",\"params\":{\"h_src\":\"\",\"page\":\"link\",\"topic_id\":\"549999\"}}",
+          "bg_color": "#F3F4F5#232526",
+          "text_color": "#14191E#CCCDCE",
+          "align": "top"
+        }
+      ],
+      "abtest": {
+        "link_detail_layout_v1": "1",
+        "enable_new_bbs_comment_style_v3": "1"
+      },
+      "link_web_time_format": 1,
+      "link_web_view_format": 1,
+      "link_web_origin_format": 1
+    },
+    "show_user_subscribe_botton": 1,
+    "current_user": {
+      "heybox_id": 0,
+      "is_award_link": 0,
+      "is_favour": 0,
+      "follow_status": 0,
+      "avatar": "",
+      "username": ""
+    }
+  },
+  "status": "ok"
+}
