@@ -30,7 +30,7 @@ LOCAL_FONT_TIMEOUT: Final = 0.7
 MAX_METADATA_BYTES: Final = 1024 * 1024
 MAX_FONT_ARCHIVE_BYTES: Final = 64 * 1024 * 1024
 MAX_FONT_BYTES: Final = 32 * 1024 * 1024
-NPM_REGISTRIES = ("https://registry.npmjs.org", "https://registry.npmmirror.com")
+NPM_REGISTRIES = ("https://registry.npmmirror.com", "https://registry.npmjs.org")
 FONT_PACKAGES = {
     "twitter": ("twemoji-colr-font", "package/twemoji.woff2"),
     "google": (
