@@ -1,5 +1,3 @@
-"""小黑盒 App 匿名请求签名，仅使用标准库。"""
-
 import hmac
 import secrets
 import time
@@ -14,7 +12,6 @@ HEYBOX_ID = "-1"
 
 
 def get_hkey(path: str, timestamp: int, debug_info: str) -> str:
-    """对 path + 时间戳 + DebugInfo 做 HMAC-SHA512，再计算自定义 CRC32。"""
     message = f"{path.rstrip('/')}/{timestamp}{debug_info}".encode()
     crc = 0xFFFFFFFF
     for byte in hmac.digest(HMAC_KEY, message, "sha512"):
