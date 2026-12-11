@@ -1,14 +1,16 @@
 import json
 import re
-from typing import Literal
+from typing import Any, Literal, Self
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 from bs4.element import NavigableString, Tag
-from msgspec import Struct, field
+from msgspec import Struct, convert, field
 
 from ...constants import STICKER_CDN
 from ...creator import Creator
 from ...data import ContentItem
+from ...download import DOWNLOADER
 from ...utils.format import (
     HTML_NEWLINE_TAGS,
     append_html_text,
@@ -84,48 +86,46 @@ class CommentData(Struct):
 
 
 class Link(Struct):
-    has_video: int
-    """是否有视频，无视频则text为json，否则为str"""
     title: str
-    description: str
-    """纯文本内容"""
     text: str
-    """可能的富文本内容"""
-    ip_location: str
-    click: int
-    """浏览数"""
-    comment_num: int
-    """评论数"""
     create_at: int
-    """创建时间"""
-    favour_count: int
-    """收藏数"""
-    link_award_num: int
-    """点赞数"""
-    forward_num: int
-    """转发数"""
     user: User
-    battery: Battery
+    linkid: int | None = None
+    link_style: int = 100
+    has_video: int = 0
+    description: str = ""
+    ip_location: str = ""
+    click: int | None = None
+    comment_num: int | None = None
+    favour_count: int | None = None
+    link_award_num: int | None = None
+    forward_num: int | None = None
+    battery: Battery = field(default_factory=Battery)
     video_url: str | None = None
     video_thumb: str | None = None
+    duration: int = 0
 
     def build_content(self, cache_key: str | None = None) -> list[ContentItem]:
         """格式化的富文本内容"""
         content: list[ContentItem] = []
+        inline_image_paths: set[str] = set()
         try:
             parts = json.loads(self.text)
             for part in parts:
                 if part["type"] == "html":
-                    content.extend(extract_from_html(part["text"]))
-
-                    break
-                if part["type"] == "text":
+                    content.extend(
+                        extract_from_html(part["text"], image_paths=inline_image_paths)
+                    )
+                elif part["type"] == "text":
                     content.extend(
                         replace_placeholder_to_sticker(
                             part["text"], HEYBOX_PATTERN, "heybox", size_resolver
                         )
                     )
                 elif part["type"] == "img":
+                    # 文章会将 HTML 内图片以不同 CDN 域名和查询参数再次列出。
+                    if urlsplit(part["url"]).path in inline_image_paths:
+                        continue
                     if live_url := part.get("live_url"):
                         content.append(
                             Creator.live_photo(
@@ -136,11 +136,23 @@ class Link(Struct):
                         content.append(Creator.image(url=part["url"] + "\\"))
         except (json.JSONDecodeError, TypeError):
             content.append(self.text)
-        if self.has_video and self.video_url and self.video_thumb:
+        if self.has_video and self.video_url:
             content.append(
                 Creator.video(
-                    url_or_task=self.video_url,
+                    url_or_task=(
+                        DOWNLOADER.download_m3u8_video(
+                            url=self.video_url,
+                            cache_key=cache_key,
+                            ext_headers={
+                                "User-Agent": "2.32.0.00445",
+                                "Accept-Encoding": "identity",
+                            },
+                        )
+                        if urlsplit(self.video_url).path.endswith(".m3u8")
+                        else self.video_url
+                    ),
                     cover_url=self.video_thumb,
+                    duration=self.duration,
                     cache_key=cache_key,
                 )
             )
@@ -151,8 +163,41 @@ class BaseResult(Struct):
     comments: list[CommentData]
     link: Link
 
+    @classmethod
+    def from_web_view(cls, result: dict[str, Any]) -> Self:
+        link = result["link"]
+        return convert(
+            {
+                "link": {
+                    **link,
+                    "text": json.dumps(link["content"], ensure_ascii=False),
+                    "user": link["poster"],
+                    "link_award_num": link.get("up"),
+                },
+                "comments": [],
+            },
+            cls,
+        )
 
-def extract_from_html(html: str) -> list[ContentItem]:
+    @classmethod
+    def from_app(cls, result: dict[str, Any]) -> Self:
+        sections = result["link"]
+        body = sections["body"]
+        link = {
+            **sections.get("bbs_link_content", {}),
+            **body,
+            **sections["stats"],
+            "create_at": body["create_time"],
+        }
+        return convert(
+            {"link": link, "comments": result.get("comment", {}).get("comments", [])},
+            cls,
+        )
+
+
+def extract_from_html(
+    html: str, *, image_paths: set[str] | None = None
+) -> list[ContentItem]:
     """
     从 HTML 内容中按顺序提取纯文本和图片
 
@@ -167,7 +212,6 @@ def extract_from_html(html: str) -> list[ContentItem]:
     for noscript in soup.find_all("noscript"):
         noscript.decompose()
 
-    # 图片描述在 .img-desc, 不是 img.alt
     for description in soup.select(".img-desc"):
         previous = description.previous_sibling
         while isinstance(previous, NavigableString) and not str(previous).strip():
@@ -194,8 +238,11 @@ def extract_from_html(html: str) -> list[ContentItem]:
                 element.get("data-original")
                 or element.get("data-actualsrc")
                 or element.get("data-default-watermark-src")
+                or element.get("src")
             ):
                 flush_text()
+                if image_paths is not None:
+                    image_paths.add(urlsplit(str(src)).path)
                 alt = element.get("alt")
                 result.append(
                     Creator.graphic(

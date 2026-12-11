@@ -1,6 +1,6 @@
-from typing import ClassVar
+from typing import Any, ClassVar
 
-from msgspec import convert
+from httpx import HTTPError
 from nonebot.log import logger
 
 from ...utils.format import format_num
@@ -16,57 +16,67 @@ from ..base import (
 )
 from .encrypt import build_url
 from .model import BaseResult
-from .sm import sm_payload
 
 
 class HeyBoxParser(BaseParser):
     platform: ClassVar[Platform] = Platform(
         name=PlatformEnum.HEYBOX, display_name="小黑盒"
     )
-    device_id: str = ""
 
     def __init__(self):
         super().__init__()
         self.headers.update(
             {
-                "Referer": "https://www.xiaoheihe.cn/",
-                "Host": "api.xiaoheihe.cn",
-                "Origin": "https://www.xiaoheihe.cn",
-                "Accept": "application/json, text/plain, */*",
+                "Referer": "https://api.maxjia.com/",
+                "User-Agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko) Chrome/41.0.2272.118 Safari/537.36 ApiMaxJia/1.0",
             }
         )
 
-    async def ensure_token(self):
-        if self.device_id:
-            return
-        res = (
-            await self.httpx.post(
-                "https://fp-it.portal101.cn/deviceprofile/v4", json=sm_payload()
-            )
-        ).json()
-        if res["code"] != 1100:
-            raise ParseException(f"小黑盒token获取失败, 请联系开发者: {res}")
-        self.device_id = "B" + res["detail"]["deviceId"]
-        logger.success(f"成功获取到小黑盒tokenid: {self.device_id}")
+    async def _request(
+        self, link_id: str, *, comments: bool = False, video: bool = False
+    ) -> dict[str, Any]:
+        response = await self.httpx.get(
+            build_url(link_id, comments=comments, video=video), headers=self.headers
+        )
+        response.raise_for_status()
+        res = response.json()
+        if res.get("status") == "show_captcha":
+            raise ParseException("验证码挑战，暂时无法获取该帖子")
+        if res.get("status") != "ok":
+            raise ParseException(f"小黑盒解析失败: {res}")
+        return res if video else res["result"]
 
     @handle("api.xiaoheihe.cn/v3/bbs/app/api/web/share", params={"link_id": {}})
     @handle("xiaoheihe.cn/bbs/post_share", params={"link_id": {}})
     @handle("xiaoheihe.cn/app/bbs", r"link\/(?P<link_id>[A-Za-z0-9]+)")
     async def _parse(self, searched: MatchWithParams):
         link_id = searched["link_id"]
-        await self.ensure_token()
-        response = await self.httpx.get(
-            build_url(link_id),
-            headers=self.headers,
-            cookies={"x_xhh_tokenid": self.device_id},
-        )
-        response.raise_for_status()
-        res = response.json()
+        data = BaseResult.from_web_view(await self._request(link_id))
+        if pconfig.max_comments:
+            try:
+                detail = BaseResult.from_app(
+                    await self._request(link_id, comments=True)
+                )
+            except (ParseException, HTTPError, ValueError, KeyError) as exc:
+                logger.warning(f"评论请求失败: {exc}")
+            else:
+                detail.link.linkid = data.link.linkid or detail.link.linkid
+                detail.link.text = data.link.text
+                detail.link.description = data.link.description
+                detail.link.has_video = data.link.has_video or detail.link.has_video
+                detail.link.video_url = data.link.video_url or detail.link.video_url
+                detail.link.video_thumb = (
+                    data.link.video_thumb or detail.link.video_thumb
+                )
+                detail.link.duration = data.link.duration or detail.link.duration
+                data = detail
 
-        if res.get("status") != "ok":
-            raise ParseException(f"小黑盒解析失败: {res}")
+        if data.link.has_video and not data.link.video_url:
+            video = await self._request(str(data.link.linkid or link_id), video=True)
+            data.link.video_url = video["video_url"]
+            data.link.video_thumb = video.get("video_thumb")
+            data.link.duration = video.get("duration", 0)
 
-        data = convert(res["result"], BaseResult)
         comments = self._build_comments(data)
 
         return self.result(
