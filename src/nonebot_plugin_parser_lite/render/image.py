@@ -18,6 +18,7 @@ from ..utils.log import logger
 from .context import ThemeData
 from .engine import render_html
 from .fonts import ensure_emoji_font, warmup_emoji_font
+from .lyric import lyric_lines
 from .theme import ThemeDefinition, ThemeManager, ThemeTemplate
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -37,6 +38,7 @@ def _environment_for(root: Path) -> Environment:
             enable_async=True,
             autoescape=False,
         )
+        env.filters["lyric_lines"] = lyric_lines
         _ENVIRONMENTS[key] = env
     return env
 
