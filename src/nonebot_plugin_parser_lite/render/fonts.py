@@ -1,4 +1,4 @@
-"""emoji 样式，字体更新和渲染内存资源"""
+"""emoji 样式，字体下载和渲染内存资源"""
 
 import asyncio
 import base64
@@ -60,7 +60,7 @@ class EmojiFont:
 _FONTS: dict[str, EmojiFont | None] = {}
 """已准备好的字体，纯数据可跨事件循环共享；None 表示本次运行准备失败"""
 _TASKS: dict[str, asyncio.Task[None]] = {}
-"""进行中的准备/更新任务，结束后自动移除；只在创建它的事件循环中有效"""
+"""进行中的准备任务，结束后自动移除；只在创建它的事件循环中有效"""
 
 
 def _provider(style: EmojiStyle) -> str:
@@ -85,8 +85,8 @@ def _make_font(provider: str, data: bytes) -> EmojiFont:
     return EmojiFont(css, {url: data}, digest)
 
 
-async def _load_cached_font(provider: str) -> tuple[EmojiFont, str] | None:
-    """读取本地字体，返回 (字体, 版本)；摘要不符说明写入不完整"""
+async def _load_cached_font(provider: str) -> EmojiFont | None:
+    """读取本地字体；摘要不符说明写入不完整"""
     manifest = FONT_DIR / f"{provider}.json"
     if not await manifest.is_file():
         return None
@@ -94,7 +94,7 @@ async def _load_cached_font(provider: str) -> tuple[EmojiFont, str] | None:
     font = _make_font(provider, await (FONT_DIR / metadata["file"]).read_bytes())
     if font.digest != metadata["sha256"]:
         raise ValueError("本地字体内容与摘要不符")
-    return font, metadata["version"]
+    return font
 
 
 async def _save_font(provider: str, version: str, font: EmojiFont) -> None:
@@ -160,16 +160,14 @@ def _extract_font(provider: str, integrity: str, data: bytes) -> bytes:
     raise ValueError(f"{provider} 字体包缺少 WOFF2 字体")
 
 
-async def _fetch_font(provider: str, cached_version: str | None) -> EmojiFont | None:
-    """从 npm 获取最新字体；与本地版本相同时返回 None"""
+async def _fetch_font(provider: str) -> EmojiFont:
+    """从 npm 下载最新字体并保存到本地"""
     package = FONT_PACKAGES[provider][0]
     version, integrity = await _get(
         (f"{registry}/{package}/latest" for registry in NPM_REGISTRIES),
         MAX_METADATA_BYTES,
         _parse_release,
     )
-    if version == cached_version:
-        return None
     tarball = f"{package}/-/{package.rsplit('/', 1)[-1]}-{version}.tgz"
     data = await _get(
         (f"{registry}/{tarball}" for registry in reversed(NPM_REGISTRIES)),
@@ -178,33 +176,25 @@ async def _fetch_font(provider: str, cached_version: str | None) -> EmojiFont | 
     )
     font = _make_font(provider, data)
     await _save_font(provider, version, font)
-    logger.info(f"已更新 {provider} emoji 字体: {version}")
+    logger.info(f"已下载 {provider} emoji 字体: {version}")
     return font
 
 
-async def _update_font(provider: str, cached_version: str | None) -> None:
-    try:
-        if font := await _fetch_font(provider, cached_version):
-            _FONTS[provider] = font
-    except (DownloadException, OSError) as exc:
-        logger.warning(
-            f"无法获取 {provider} emoji 字体，请检查 npm 或镜像站连接: {exc}"
-        )
-
-
 async def _prepare_font(provider: str) -> None:
-    """本地字体可用时立即生效，版本检查放到后台；否则联网下载"""
+    """优先使用本地字体，不检查更新；本地缺失或损坏时联网下载"""
     try:
-        cached = await _load_cached_font(provider)
+        font = await _load_cached_font(provider)
     except (OSError, ValueError, KeyError) as exc:
         logger.warning(f"读取 {provider} emoji 字体缓存失败，将重新下载: {exc}")
-        cached = None
-    if cached is None:
-        await _update_font(provider, None)
-        _FONTS.setdefault(provider, None)
-    else:
-        _FONTS[provider] = cached[0]
-        _spawn(f"{provider}:update", _update_font(provider, cached[1]))
+        font = None
+    if font is None:
+        try:
+            font = await _fetch_font(provider)
+        except (DownloadException, OSError) as exc:
+            logger.warning(
+                f"无法获取 {provider} emoji 字体，请检查 npm 或镜像站连接: {exc}"
+            )
+    _FONTS[provider] = font
 
 
 def _start(provider: str) -> asyncio.Task[None]:
@@ -216,7 +206,7 @@ def _start(provider: str) -> asyncio.Task[None]:
 
 
 def warmup_emoji_font(style: EmojiStyle) -> None:
-    """启动字体准备；版本检查每次进程启动一次"""
+    """后台启动字体准备"""
     if _provider(style) not in _FONTS:
         _start(_provider(style))
 
