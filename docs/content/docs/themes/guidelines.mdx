@@ -13,6 +13,16 @@ icon: ListChecks
   - 错误：`{{ post.title | e }}`（会被双重转义，显示成 `&amp;lt;`）
 </Callout>
 
+## 歌词
+
+歌词以原始 LRC 文本传入，可能含时间轴、`[ti:]` 等标签和网易云 JSON 署名行。使用 `lyric_lines` 过滤器得到已清理、已转义的歌词行：
+
+```jinja
+{% for line in lyric|lyric_lines %}
+  <p>{{ line }}</p>
+{% endfor %}
+```
+
 ## 必须有 main 容器
 
 截图区域取自 HTML 中的 `<main>` 节点，模板**必须包含 `<main>`**：
