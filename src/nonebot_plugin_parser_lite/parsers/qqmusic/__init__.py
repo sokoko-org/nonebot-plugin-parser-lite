@@ -12,13 +12,12 @@ from ..base import (
     PlatformEnum,
     handle,
 )
-from .client import LOGIN_TYPE_WX, QQMusicClient, QQMusicCredential
+from .client import QQMusicClient, QQMusicCredential
 from .login import QQMusicQRLogin, QRState
 
 _STATE_TEXT = {
     QRState.SCANNED: "二维码已扫描，请在设备上确认登录",
     QRState.EXPIRED: "二维码已过期",
-    QRState.REFUSED: "用户取消登录",
 }
 
 
@@ -115,11 +114,11 @@ class QQMusicParser(BaseParser):
             extra=extra,
         )
 
-    async def login_with_qrcode(self, login_type: int) -> bytes:
-        """生成扫码登录二维码；login_type 1=微信 2=QQ"""
+    async def login_with_qrcode(self) -> bytes:
+        """生成 QQ 扫码登录二维码"""
         if self._qr_login is not None:
             await self._qr_login.aclose()
-        self._qr_login = QQMusicQRLogin(self.client, login_type)
+        self._qr_login = QQMusicQRLogin(self.client)
         return await self._qr_login.qrcode()
 
     async def check_qr_state(self) -> AsyncGenerator[str]:
@@ -132,8 +131,7 @@ class QQMusicParser(BaseParser):
             async for state in login.wait():
                 if isinstance(state, QQMusicCredential):
                     await self.client.save_credential(state)
-                    kind = "微信" if state.login_type == LOGIN_TYPE_WX else "QQ"
-                    yield f"QQ 音乐{kind}登录成功"
+                    yield "QQ 音乐登录成功"
                     return
                 if message := _STATE_TEXT.get(state):
                     yield message

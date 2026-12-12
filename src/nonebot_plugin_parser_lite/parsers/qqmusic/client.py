@@ -1,30 +1,49 @@
 import asyncio
-import base64
 from dataclasses import asdict, dataclass, fields
+import hashlib
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 import json
 import secrets
 import time
 from typing import Any
+import zlib
 
 from anyio import Path
 from httpx import AsyncClient, HTTPError
 
-from ...constants import COMMON_HEADER, COMMON_TIMEOUT
+from ...constants import COMMON_TIMEOUT
 from ...exception import ParseException, TipException
 from ...utils.log import logger
+from .qrc import decode_lyric_field
+from .sign import build_sign_headers, serialize_request
 
-MUSICU_URL = "https://u.y.qq.com/cgi-bin/musicu.fcg"
+U6_URL = "https://u6.y.qq.com/cgi-bin/musicu.fcg"
+MUSICS_URL = "https://u.y.qq.com/cgi-bin/musics.fcg"
+LOGIN_SERVICE = "music.login.LoginServer.Login"
 NOT_LOGGED_IN_TIP = "QQ 音乐未登录，请登录后使用"
 CODE_NO_LYRIC = 24001
 CODE_NO_PERMISSION = 104003
 STREAM_HOST = "https://ws.stream.qqmusic.qq.com/"
+TRANSIENT_CODES = frozenset({-500003})
+TRANSIENT_RETRIES = 2
 
-LOGIN_TYPE_WX = 1
-LOGIN_TYPE_QQ = 2
-
-# 距离 musickey 过期不足该秒数时提前刷新
-REFRESH_MARGIN = 12 * 60 * 60
+QQ_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/89.0.4389.90 Safari/537.36 Edg/89.0.774.54"
+    ),
+    "Content-Type": "application/json; charset=utf-8",
+    "Accept": "*/*",
+    "DNT": "1",
+    "Sec-GPC": "1",
+}
+SIGNED_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Content-Type": "application/json; charset=utf-8",
+}
 
 PLAIN_QUALITIES: tuple[tuple[str, str, str, str], ...] = (
     ("M800", "mp3", "size_320mp3", "MP3 320K"),
@@ -43,116 +62,70 @@ class QQMusicAPIError(ParseException):
         self.code = code
 
 
-def g_tk(musickey: str) -> int:
-    value = 5381
-    for char in musickey:
-        value += (value << 5) + ord(char)
-    return value & 0x7FFFFFFF
-
-
-def _first(data: dict[str, Any], *keys: str, default: Any = None) -> Any:
-    for key in keys:
-        value = data.get(key)
-        if value not in (None, ""):
+def _find_credentials(value: Any) -> dict[str, Any] | None:
+    if isinstance(value, dict):
+        if value.get("musickey"):
             return value
-    return default
+        children = value.values()
+    elif isinstance(value, list):
+        children = value
+    else:
+        return None
+    for child in children:
+        if (found := _find_credentials(child)) is not None:
+            return found
+    return None
 
 
 @dataclass(slots=True)
 class QQMusicCredential:
     musicid: str
     musickey: str
-    login_type: int = LOGIN_TYPE_QQ
     key_expires_in: int = 0
     musickey_create_time: int = 0
     refresh_key: str = ""
     refresh_token: str = ""
-    openid: str = ""
-    unionid: str = ""
-    access_token: str = ""
-    expired_at: int = 0
 
     @classmethod
-    def from_login(
-        cls, data: dict[str, Any], login_type: int | None = None
+    def from_response(
+        cls, data: Any, base: "QQMusicCredential | None" = None, musicid: str = ""
     ) -> "QQMusicCredential":
-        """从登录/刷新接口响应或本地保存的字典构建凭证"""
-        musickey = str(_first(data, "musickey", default=""))
-        if login_type is None:
-            login_type = int(
-                _first(
-                    data,
-                    "loginType",
-                    "login_type",
-                    default=LOGIN_TYPE_WX
-                    if musickey.startswith("W_X")
-                    else LOGIN_TYPE_QQ,
-                )
-            )
-        credential = cls(
-            musicid=str(_first(data, "str_musicid", "musicid", default="")),
-            musickey=musickey,
-            login_type=login_type,
-            key_expires_in=int(
-                _first(data, "keyExpiresIn", "key_expires_in", default=0)
-            ),
-            musickey_create_time=int(
-                _first(
-                    data,
-                    "musickeyCreateTime",
-                    "musickey_create_time",
-                    default=int(time.time()),
-                )
-            ),
-            refresh_key=str(_first(data, "refresh_key", default="")),
-            refresh_token=str(_first(data, "refresh_token", default="")),
-            openid=str(_first(data, "openid", default="")),
-            unionid=str(_first(data, "unionid", default="")),
-            access_token=str(_first(data, "access_token", default="")),
-            expired_at=int(_first(data, "expired_at", default=0)),
+        found = _find_credentials(data)
+        if found is None:
+            raise ParseException("QQ 音乐响应缺少 musickey")
+        old = base.to_dict() if base else {}
+        musicid = str(
+            found.get("str_musicid")
+            or found.get("musicid")
+            or old.get("musicid")
+            or musicid
         )
-        if not credential.musicid.isdecimal() or credential.musicid == "0":
-            raise ValueError("缺少有效的 musicid")
-        if not credential.musickey:
-            raise ValueError("缺少 musickey")
-        return credential
+        if not musicid.isdecimal() or musicid == "0":
+            raise ParseException("QQ 音乐响应缺少有效的 musicid")
+        return cls(
+            musicid=musicid,
+            musickey=str(found["musickey"]),
+            key_expires_in=int(
+                found.get("keyExpiresIn") or old.get("key_expires_in") or 0
+            ),
+            musickey_create_time=int(found.get("musickeyCreateTime") or time.time()),
+            refresh_key=str(found.get("refresh_key") or old.get("refresh_key", "")),
+            refresh_token=str(
+                found.get("refresh_token") or old.get("refresh_token", "")
+            ),
+        )
 
     @property
     def expires_at(self) -> int:
         return self.musickey_create_time + self.key_expires_in
 
-    def needs_refresh(self) -> bool:
-        if self.key_expires_in <= 0:
-            return False
-        return self.expires_at - time.time() <= REFRESH_MARGIN
+    @property
+    def expired(self) -> bool:
+        return self.key_expires_in > 0 and self.expires_at <= time.time()
 
     @property
     def can_refresh(self) -> bool:
-        if not (self.refresh_key and self.refresh_token):
-            return False
-        return bool(self.openid) if self.login_type == LOGIN_TYPE_WX else True
-
-    def refresh_param(self) -> dict[str, Any]:
-        if self.login_type == LOGIN_TYPE_WX:
-            return {
-                "openid": self.openid,
-                "refresh_token": self.refresh_token,
-                "str_musicid": self.musicid,
-                "musickey": self.musickey,
-                "unionid": self.unionid,
-                "refresh_key": self.refresh_key,
-                "loginMode": 2,
-            }
-        return {
-            "openid": self.openid,
-            "access_token": self.access_token,
-            "refresh_token": self.refresh_token,
-            "expired_in": self.expired_at,
-            "musicid": int(self.musicid),
-            "musickey": self.musickey,
-            "refresh_key": self.refresh_key,
-            "loginMode": 2,
-        }
+        return bool(self.refresh_key and self.refresh_token)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -170,7 +143,6 @@ class QQMusicClient:
         self._loaded = False
         self._lock = asyncio.Lock()
         self.http = AsyncClient(
-            headers={**COMMON_HEADER, "Referer": "https://y.qq.com/"},
             timeout=COMMON_TIMEOUT,
             follow_redirects=True,
             cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
@@ -201,118 +173,180 @@ class QQMusicClient:
         self._credential = credential
         self._loaded = True
 
-    async def credential(
-        self, *, force_refresh: bool = False
-    ) -> QQMusicCredential | None:
-        """获取登录凭证，临近过期时自动刷新；未登录返回 None"""
+    async def credential(self) -> QQMusicCredential | None:
+        """获取登录凭证，过期时自动续期；未登录返回 None"""
         async with self._lock:
             if not self._loaded:
                 await self._load()
             credential = self._credential
-            if credential is None:
-                return None
-            if not force_refresh and not credential.needs_refresh():
+            if credential is None or not credential.expired:
                 return credential
             if not credential.can_refresh:
-                logger.warning("QQ 音乐凭证即将过期且缺少刷新凭据，请重新登录")
+                logger.warning("QQ 音乐凭证已过期且缺少刷新凭据，请重新登录")
                 return credential
             try:
                 refreshed = await self._refresh(credential)
             except ParseException as exc:
-                logger.warning(f"刷新 QQ 音乐凭证失败: {exc.message}")
-                if force_refresh:
-                    raise
+                logger.warning(f"续期 QQ 音乐凭证失败: {exc.message}")
                 return credential
             await self._save(refreshed)
-            logger.info("QQ 音乐凭证已刷新")
+            logger.info("QQ 音乐凭证已续期")
             return refreshed
 
     async def require_credential(self) -> QQMusicCredential:
-        """获取登录凭证，未登录时提示登录"""
         credential = await self.credential()
         if credential is None:
             raise TipException(NOT_LOGGED_IN_TIP)
         return credential
 
     async def _refresh(self, credential: QQMusicCredential) -> QQMusicCredential:
-        data = await self.request(
-            "music.login.LoginServer",
-            "Login",
-            credential.refresh_param(),
-            credential,
+        data = await self._call(
+            U6_URL,
+            {
+                "comm": {"tmeLoginType": 2},
+                LOGIN_SERVICE: {
+                    "method": "Login",
+                    "module": "music.login.LoginServer",
+                    "param": {
+                        "musicid": int(credential.musicid),
+                        "musickey": credential.musickey,
+                        "refresh_key": credential.refresh_key,
+                        "refresh_token": credential.refresh_token,
+                    },
+                },
+            },
+            LOGIN_SERVICE,
         )
-        merged = {
-            **credential.to_dict(),
-            **{k: v for k, v in data.items() if v not in (None, "")},
-        }
-        # 刷新响应的 musicid 可能为数字，str_musicid 缺失时沿用原值
-        merged["str_musicid"] = data.get("str_musicid") or credential.musicid
-        try:
-            refreshed = QQMusicCredential.from_login(merged, credential.login_type)
-        except ValueError as exc:
-            raise ParseException(f"QQ 音乐刷新响应缺少有效凭证: {exc}") from exc
-        if refreshed.musickey == credential.musickey and refreshed.needs_refresh():
-            raise ParseException("QQ 音乐刷新未返回新的 musickey")
-        return refreshed
+        return QQMusicCredential.from_response(data, credential)
+
+    async def login(self, code: str, uin: str) -> QQMusicCredential:
+        """用 QQ 互联授权 code 换取凭证"""
+        data = await self._call(
+            U6_URL,
+            {
+                "comm": {
+                    "_channelid": "20",
+                    "_os_version": "6.2.9200-2",
+                    "authst": "",
+                    "ct": "19",
+                    "cv": "2121",
+                    "guid": hashlib.md5(uin.encode()).hexdigest(),
+                    "patch": "118",
+                    "psrf_access_token_expiresAt": 0,
+                    "psrf_qqaccess_token": "",
+                    "psrf_qqopenid": "",
+                    "psrf_qqunionid": "",
+                    "tmeAppID": "qqmusic",
+                    "tmeLoginType": 2,
+                    "uin": int(uin),
+                    "wid": int(uin),
+                },
+                LOGIN_SERVICE: {
+                    "method": "Login",
+                    "module": "music.login.LoginServer",
+                    "param": {
+                        "code": code,
+                        "deviceName": "nonebot2",
+                        "forceRefreshToken": 1,
+                        "onlyNeedAccessToken": 0,
+                    },
+                },
+            },
+            LOGIN_SERVICE,
+        )
+        return QQMusicCredential.from_response(data, musicid=uin)
 
     @staticmethod
-    def _comm(credential: QQMusicCredential) -> dict[str, Any]:
-        token = str(g_tk(credential.musickey))
+    def _signed_comm(credential: QQMusicCredential) -> dict[str, Any]:
         return {
-            "ct": "24",
-            "cv": "4747474",
-            "platform": "yqq.json",
-            "chid": "0",
-            "format": "json",
-            "inCharset": "utf-8",
-            "outCharset": "utf-8",
-            "notice": "0",
-            "need_new_code": "1",
-            "uin": credential.musicid,
-            "g_tk": token,
-            "g_tk_new_20200303": token,
+            "_channelid": "208",
+            "_os_version": "6.2.9200-2",
             "authst": credential.musickey,
-            "tmeLoginType": str(credential.login_type),
+            "ct": "19",
+            "cv": "2121",
+            "guid": secrets.token_hex(16),
+            "patch": "118",
+            "psrf_access_token_expiresAt": 0,
+            "psrf_qqaccess_token": "",
+            "psrf_qqopenid": "",
+            "psrf_qqunionid": "",
+            "tmeAppID": "qqmusic",
+            "tmeLoginType": 2,
+            "uin": int(credential.musicid),
+            "wid": "",
         }
 
-    @staticmethod
-    def _cookie(credential: QQMusicCredential) -> str:
-        uin, key = credential.musicid, credential.musickey
-        return f"uin={uin}; qqmusic_uin={uin}; qm_keyst={key}; qqmusic_key={key}"
+    async def _call(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        key: str,
+        *,
+        sign_user: str | None = None,
+    ) -> dict[str, Any]:
+        method = payload[key]["method"]
+        body = serialize_request(payload)
+        comm = payload.get("comm") or {}
+        for attempt in range(TRANSIENT_RETRIES + 1):
+            timestamp = int(time.time())
+            if sign_user is None:
+                headers = dict(QQ_HEADERS)
+            else:
+                headers = {
+                    **SIGNED_HEADERS,
+                    **build_sign_headers(
+                        body,
+                        user=sign_user,
+                        guid=str(comm.get("guid") or ""),
+                        timestamp=timestamp,
+                        ct=str(comm.get("ct", "19")),
+                        cv=str(comm.get("cv", "2121")),
+                    ),
+                }
+            try:
+                resp = await self.http.post(
+                    url,
+                    params={"pcachetime": timestamp},
+                    headers=headers,
+                    content=body,
+                )
+                resp.raise_for_status()
+                result = resp.json()
+            except (HTTPError, ValueError) as exc:
+                raise ParseException(f"QQ 音乐请求失败: {method} {exc!r}") from exc
+            item = result.get(key) if isinstance(result, dict) else None
+            if not isinstance(item, dict):
+                raise ParseException(f"QQ 音乐响应异常: {method}")
+            code = item.get("code")
+            if code in TRANSIENT_CODES and attempt < TRANSIENT_RETRIES:
+                await asyncio.sleep(0.2)
+                continue
+            if code != 0:
+                raise QQMusicAPIError(method, code)
+            data = item.get("data")
+            if not isinstance(data, dict):
+                raise ParseException(f"QQ 音乐响应缺少数据: {method}")
+            return data
+        raise AssertionError("unreachable")
 
-    async def request(
+    async def signed_request(
         self,
         module: str,
         method: str,
         param: dict[str, Any],
-        credential: QQMusicCredential | None = None,
+        credential: QQMusicCredential,
         *,
         comm: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        if comm is None:
-            if credential is None:
-                raise TipException(NOT_LOGGED_IN_TIP)
-            comm = self._comm(credential)
-        payload = {
-            "comm": comm,
-            "req_0": {"module": module, "method": method, "param": param},
-        }
-        headers = {"Cookie": self._cookie(credential)} if credential else {}
-        try:
-            resp = await self.http.post(MUSICU_URL, json=payload, headers=headers)
-            resp.raise_for_status()
-            body = resp.json()
-        except (HTTPError, ValueError) as exc:
-            raise ParseException(f"QQ 音乐请求失败: {method} {exc!r}") from exc
-        item = body.get("req_0") if isinstance(body, dict) else None
-        if not isinstance(item, dict):
-            raise ParseException(f"QQ 音乐响应异常: {method} code={body.get('code')}")
-        if item.get("code") != 0:
-            raise QQMusicAPIError(method, item.get("code"))
-        data = item.get("data")
-        if not isinstance(data, dict):
-            raise ParseException(f"QQ 音乐响应缺少数据: {method}")
-        return data
+        return await self._call(
+            MUSICS_URL,
+            {
+                "comm": comm or self._signed_comm(credential),
+                "req_0": {"module": module, "method": method, "param": param},
+            },
+            "req_0",
+            sign_user=credential.musicid,
+        )
 
     async def track(self, music_id: str) -> dict[str, Any]:
         """按 songmid 或数字歌曲 ID 获取歌曲信息"""
@@ -326,19 +360,28 @@ class QQMusicClient:
             param["ids"] = [int(music_id)]
         else:
             param["mids"] = [music_id]
-        data = await self.request(
+        data = await self.signed_request(
             "music.trackInfo.UniformRuleCtrl",
             "CgiGetTrackInfo",
             param,
             await self.require_credential(),
         )
-        tracks = data.get("tracks") or []
-        if not tracks or not tracks[0].get("mid"):
+        tracks = data.get("tracks")
+        if not isinstance(tracks, list) or not tracks:
             raise TipException("QQ 音乐没有查到这首歌")
-        return tracks[0]
+        song = tracks[0]
+        if len(tracks) != 1 or not isinstance(song, dict):
+            raise ParseException("QQ 音乐歌曲详情格式异常")
+        if music_id.isdecimal():
+            matched = song.get("id") == int(music_id)
+        else:
+            matched = song.get("mid") == music_id
+        if not matched or not isinstance(song.get("mid"), str) or not song["mid"]:
+            raise ParseException("QQ 音乐返回的歌曲与请求不符")
+        return song
 
     async def song_url(self, track: dict[str, Any]) -> tuple[str, str]:
-        """按音质从高到低获取可直接播放的普通文件地址，返回 (url, 音质名)"""
+        """按音质从高到低获取非加密文件地址，返回 (url, 音质名)"""
         credential = await self.require_credential()
         file = track.get("file") or {}
         media_mid = file.get("media_mid") or track["mid"]
@@ -347,19 +390,18 @@ class QQMusicClient:
             if not file.get(size_key):
                 continue
             filename = f"{prefix}{media_mid}.{ext}"
-            data = await self.request(
+            comm = self._signed_comm(credential)
+            data = await self.signed_request(
                 "music.vkey.GetVkey",
                 "UrlGetVkey",
                 {
+                    "guid": comm["guid"],
                     "filename": [filename],
-                    "guid": secrets.token_hex(16),
                     "songmid": [track["mid"]],
                     "songtype": [track.get("type", 0)],
-                    "uin": credential.musicid,
-                    "loginflag": 1,
-                    "platform": "20",
                 },
                 credential,
+                comm=comm,
             )
             items = data.get("midurlinfo") or [{}]
             item = items[0]
@@ -377,27 +419,38 @@ class QQMusicClient:
 
     async def lyric(self, track: dict[str, Any]) -> str:
         """获取 LRC 歌词，无歌词返回空字符串"""
-        credential = await self.require_credential()
         try:
-            data = await self.request(
-                "music.musichallSong.PlayLyricInfo",
-                "GetPlayLyricInfo",
+            data = await self._call(
+                U6_URL,
                 {
-                    "songMID": track["mid"],
-                    "songID": track.get("id", 0),
-                    "trans": 0,
-                    "roma": 0,
-                    "qrc": 0,
-                    "type": 0,
+                    "comm": {"ct": "19", "cv": "2121"},
+                    "music": {
+                        "module": "music.musichallSong.PlayLyricInfo",
+                        "method": "GetPlayLyricInfo",
+                        "param": {
+                            "crypt": 0,
+                            "ct": 19,
+                            "cv": 1873,
+                            "lrc_t": 0,
+                            "qrc": 1,
+                            "qrc_t": 0,
+                            "roma": 1,
+                            "roma_t": 0,
+                            "trans": 1,
+                            "trans_t": 0,
+                            "type": track.get("type", 0),
+                            "songMID": track["mid"],
+                        },
+                    },
                 },
-                credential,
+                "music",
             )
-            raw = data.get("lyric") or ""
-            return base64.b64decode(raw).decode("utf-8", "replace") if raw else ""
+            lyric, _ = await asyncio.to_thread(decode_lyric_field, data.get("lyric"))
+            return lyric
         except QQMusicAPIError as exc:
             if exc.code != CODE_NO_LYRIC:
                 logger.warning(f"获取歌词失败: {exc.message}")
             return ""
-        except (ParseException, ValueError) as exc:
+        except (ParseException, ValueError, TypeError, zlib.error) as exc:
             logger.warning(f"获取歌词失败: {exc!r}")
             return ""
