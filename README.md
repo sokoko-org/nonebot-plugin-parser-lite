@@ -51,7 +51,7 @@ uv add git+https://github.com/sokoko-org/nonebot-plugin-parser-lite.git --branch
 - `@机器人 开启解析` / `@机器人 关闭解析` — 开关当前会话的解析。
 - `bm <BV号>` — 下载 B 站音频，也可引用一条链接后发送。
 - `@机器人 blogin` — 扫码登录 B 站，仅超级用户。
-- `@机器人 qqlogin [qq|wx]` — 扫码登录 QQ 音乐，仅超级用户。
+- `@机器人 qqlogin` — 手机 QQ 扫码登录 QQ 音乐，仅超级用户。
 - `@机器人 解析统计` / `@机器人 全局解析统计` — 查看解析趋势与平台排行，[效果预览](https://parser-docs.sokoko.org/docs/features/stats/)。
 
 ## 文档与社区

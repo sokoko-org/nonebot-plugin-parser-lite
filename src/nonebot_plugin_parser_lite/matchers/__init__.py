@@ -221,23 +221,18 @@ def _register_qqmusic_matchers() -> None:
         return
 
     @on_alconna(
-        Alconna("qqlogin", Args["way?", str]),
+        Alconna("qqlogin"),
         block=True,
         permission=SUPERUSER,
         rule=to_me(),
     ).handle()
-    async def _(way: Match[str]):
-        choice = way.result.lower() if way.available else "qq"
-        if choice not in {"wx", "微信", "qq"}:
-            await UniMessage("用法: qqlogin [wx|qq]，默认QQ扫码").finish()
-        login_type = 2 if choice == "qq" else 1
+    async def _():
         try:
-            qrcode = await qqp.login_with_qrcode(login_type)
+            qrcode = await qqp.login_with_qrcode()
         except ParseException as exc:
             await UniMessage(f"生成二维码失败: {exc.message}").finish()
-        tip = "请使用微信扫码" if login_type == 1 else "请使用手机 QQ 扫码"
         last_receipt: Receipt | None = await (
-            UniMessage(tip) + await UniHelper.img_seg(qrcode)
+            UniMessage("请使用手机 QQ 扫码") + await UniHelper.img_seg(qrcode)
         ).send()
         async for msg in qqp.check_qr_state():
             if last_receipt is not None:

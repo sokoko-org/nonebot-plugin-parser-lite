@@ -1,135 +1,107 @@
 import asyncio
 from collections.abc import AsyncGenerator
+import csv
 from enum import Enum
+import io
 import random
 import re
+import secrets
 import time
 from typing import Any
 from urllib.parse import parse_qs, urlparse
-import uuid
 
-from httpx import AsyncClient, HTTPError, Response, TimeoutException
+from httpx import AsyncClient, HTTPError, Response
 
-from ...constants import COMMON_HEADER, COMMON_TIMEOUT
+from ...constants import COMMON_TIMEOUT
 from ...exception import ParseException
-from .client import (
-    LOGIN_TYPE_QQ,
-    LOGIN_TYPE_WX,
-    QQMusicClient,
-    QQMusicCredential,
-)
+from .client import QQ_HEADERS, QQMusicClient, QQMusicCredential
 
-WX_APPID = "wx48db31d50e334801"
-QQ_APPID = "716027609"
-QQ_CONNECT_APPID = "100497308"
+QQ_APP_ID = "716027609"
+QQ_THIRD_APP_ID = "100497308"
+QQ_DAID = "383"
+LOGIN_JUMP = "https://graph.qq.com/oauth2.0/login_jump"
+QR_SHOW_URL = "https://xui.ptlogin2.qq.com/ssl/ptqrshow"
+QR_POLL_URL = "https://xui.ptlogin2.qq.com/ssl/ptqrlogin"
+AUTHORIZE_URL = "https://graph.qq.com/oauth2.0/authorize"
+CALLBACK_URL = "https://y.qq.com/wk_v17/common_login.html?type=QQ&&redirect=1"
 LOGIN_DEADLINE = 180.0
 
 
 class QRState(Enum):
     WAITING = "waiting"
     SCANNED = "scanned"
-    DONE = "done"
     EXPIRED = "expired"
-    REFUSED = "refused"
 
 
-_QQ_STATES = {
-    0: QRState.DONE,
-    66: QRState.WAITING,
-    67: QRState.SCANNED,
-    65: QRState.EXPIRED,
-    68: QRState.REFUSED,
-}
-_WX_STATES = {
-    405: QRState.DONE,
-    408: QRState.WAITING,
-    404: QRState.SCANNED,
-    402: QRState.EXPIRED,
-    403: QRState.REFUSED,
-}
+def _hash33(value: str, seed: int) -> int:
+    result = seed
+    for char in value:
+        result += (result << 5) + ord(char)
+    return result & 0x7FFFFFFF
 
 
-def _ptqr_token(qrsig: str) -> int:
-    value = 0
-    for char in qrsig:
-        value += (value << 5) + ord(char)
-    return value & 0x7FFFFFFF
+def _parse_ptui_callback(text: str) -> list[str]:
+    match = re.fullmatch(r"\s*ptuiCB\((.*)\)\s*;?\s*", text, re.DOTALL)
+    if match is None:
+        raise ParseException("解析 QQ 扫码状态失败")
+    return next(
+        csv.reader(io.StringIO(match[1]), quotechar="'", skipinitialspace=True)
+    )
 
 
 class QQMusicQRLogin:
-    """扫码登录会话"""
+    """QQ 扫码登录会话"""
 
-    def __init__(self, client: QQMusicClient, login_type: int) -> None:
+    def __init__(self, client: QQMusicClient) -> None:
         self._client = client
-        self.login_type = login_type
-        self._identifier = ""
+        self._qrsig = ""
         self._http = AsyncClient(
-            headers=COMMON_HEADER.copy(), timeout=COMMON_TIMEOUT, follow_redirects=True
+            headers={"User-Agent": QQ_HEADERS["User-Agent"]}, timeout=COMMON_TIMEOUT
         )
-
-    @property
-    def name(self) -> str:
-        return "微信" if self.login_type == LOGIN_TYPE_WX else "QQ"
 
     async def aclose(self) -> None:
         await self._http.aclose()
 
-    async def _get(self, url: str, **kwargs: Any) -> Response:
+    def _cookie(self, name: str) -> str:
+        return next(
+            (
+                cookie.value
+                for cookie in self._http.cookies.jar
+                if cookie.name == name and cookie.value
+            ),
+            "",
+        )
+
+    async def _request(self, method: str, url: str, **kwargs: Any) -> Response:
         try:
-            resp = await self._http.get(url, **kwargs)
-        except TimeoutException:
-            raise
+            resp = await self._http.request(method, url, **kwargs)
         except HTTPError as exc:
-            raise ParseException(f"{self.name}登录请求失败: {exc!r}") from exc
+            raise ParseException(f"QQ 登录请求失败: {exc!r}") from exc
         if resp.status_code >= 400:
-            raise ParseException(f"{self.name}登录请求失败: HTTP {resp.status_code}")
+            raise ParseException(f"QQ 登录请求失败: HTTP {resp.status_code}")
         return resp
 
     async def qrcode(self) -> bytes:
         """生成登录二维码图片"""
-        if self.login_type == LOGIN_TYPE_WX:
-            page = await self._get(
-                "https://open.weixin.qq.com/connect/qrconnect",
-                params={
-                    "appid": WX_APPID,
-                    "redirect_uri": "https://y.qq.com/portal/wx_redirect.html?login_type=2&surl=https://y.qq.com/",
-                    "response_type": "code",
-                    "scope": "snsapi_login",
-                    "state": "STATE",
-                    "href": "https://y.qq.com/mediastyle/music_v17/src/css/popup_wechat.css#wechat_redirect",
-                },
-            )
-            match = re.search(r'/connect/qrcode/([^"\'?]+)', page.text) or re.search(
-                r'uuid=([^"&]+)"', page.text
-            )
-            if not match:
-                raise ParseException("获取微信登录二维码失败")
-            self._identifier = match.group(1)
-            image = await self._get(
-                f"https://open.weixin.qq.com/connect/qrcode/{self._identifier}",
-                headers={"Referer": "https://open.weixin.qq.com/connect/qrconnect"},
-            )
-            return image.content
-
-        resp = await self._get(
-            "https://ssl.ptlogin2.qq.com/ptqrshow",
+        resp = await self._request(
+            "GET",
+            QR_SHOW_URL,
             params={
-                "appid": QQ_APPID,
-                "e": "2",
                 "l": "M",
-                "s": "3",
-                "d": "72",
+                "e": "2",
                 "v": "4",
+                "s": "3",
+                "appid": QQ_APP_ID,
                 "t": str(random.random()),
-                "daid": "383",
-                "pt_3rd_aid": QQ_CONNECT_APPID,
+                "daid": QQ_DAID,
+                "u1": LOGIN_JUMP,
+                "d": "72",
+                "pt_3rd_aid": QQ_THIRD_APP_ID,
             },
-            headers={"Referer": "https://xui.ptlogin2.qq.com/"},
         )
-        qrsig = resp.cookies.get("qrsig")
-        if not qrsig:
+        self._qrsig = self._cookie("qrsig")
+        if not self._qrsig:
             raise ParseException("获取 QQ 登录二维码失败")
-        self._identifier = qrsig
         return resp.content
 
     async def wait(self) -> AsyncGenerator[QRState | QQMusicCredential]:
@@ -137,137 +109,89 @@ class QQMusicQRLogin:
         deadline = time.monotonic() + LOGIN_DEADLINE
         last: QRState | None = None
         while time.monotonic() < deadline:
-            if self.login_type == LOGIN_TYPE_WX:
-                state, code = await self._poll_wx()
-            else:
-                state, code = await self._poll_qq()
-            if state is QRState.DONE:
-                yield await self._finish(code)
+            fields = await self._poll()
+            status = fields[0] if fields else ""
+            if status == "0":
+                yield await self._finish(fields[2] if len(fields) > 2 else "")
                 return
+            if status == "65":
+                yield QRState.EXPIRED
+                return
+            if status not in {"66", "67"}:
+                message = fields[4] if len(fields) > 4 else status
+                raise ParseException(f"QQ 扫码登录失败: {message}")
+            state = QRState.SCANNED if status == "67" else QRState.WAITING
             if state is not last:
                 yield state
                 last = state
-            if state in (QRState.EXPIRED, QRState.REFUSED):
-                return
-            if self.login_type == LOGIN_TYPE_QQ:
-                # 微信为长轮询，QQ 需要主动间隔
-                await asyncio.sleep(2)
+            await asyncio.sleep(1)
         yield QRState.EXPIRED
 
-    async def _poll_wx(self) -> tuple[QRState, str]:
-        try:
-            resp = await self._get(
-                "https://lp.open.weixin.qq.com/connect/l/qrconnect",
-                params={"uuid": self._identifier, "_": str(int(time.time() * 1000))},
-                headers={"Referer": "https://open.weixin.qq.com/"},
-                timeout=35.0,
-            )
-        except TimeoutException:
-            return QRState.WAITING, ""
-        match = re.search(r"wx_errcode=(\d+);window\.wx_code='([^']*)'", resp.text)
-        if not match:
-            raise ParseException("解析微信扫码状态失败")
-        state = _WX_STATES.get(int(match[1]), QRState.WAITING)
-        return state, match[2]
-
-    async def _poll_qq(self) -> tuple[QRState, str]:
-        resp = await self._get(
-            "https://ssl.ptlogin2.qq.com/ptqrlogin",
+    async def _poll(self) -> list[str]:
+        resp = await self._request(
+            "GET",
+            QR_POLL_URL,
             params={
-                "u1": "https://graph.qq.com/oauth2.0/login_jump",
-                "ptqrtoken": str(_ptqr_token(self._identifier)),
-                "ptredirect": "0",
-                "h": "1",
-                "t": "1",
-                "g": "1",
-                "from_ui": "1",
                 "ptlang": "2052",
-                "action": f"0-0-{int(time.time() * 1000)}",
-                "js_ver": "20102616",
-                "js_type": "1",
+                "pt_js_version": "0daa4751",
+                "g": "1",
+                "ptredirect": "0",
                 "pt_uistyle": "40",
-                "aid": QQ_APPID,
-                "daid": "383",
-                "pt_3rd_aid": QQ_CONNECT_APPID,
-                "has_onekey": "1",
-            },
-            headers={
-                "Referer": "https://xui.ptlogin2.qq.com/",
-                "Cookie": f"qrsig={self._identifier}",
-            },
-        )
-        args = re.findall(r"'((?:\\.|[^'])*)'", resp.text)
-        if not args or not args[0].isdigit():
-            raise ParseException("解析 QQ 扫码状态失败")
-        state = _QQ_STATES.get(int(args[0]), QRState.WAITING)
-        # 登录成功时第 3 个参数为 check_sig 跳转地址
-        return state, args[2] if state is QRState.DONE and len(args) > 2 else ""
-
-    async def _finish(self, code_or_url: str) -> QQMusicCredential:
-        if self.login_type == LOGIN_TYPE_WX:
-            if not code_or_url:
-                raise ParseException("微信登录未返回 code")
-            module, method = "music.login.LoginServer", "Login"
-            param: dict[str, Any] = {"code": code_or_url, "strAppid": WX_APPID}
-        else:
-            module, method = "QQConnectLogin.LoginServer", "QQLogin"
-            param = {"code": await self._qq_connect_code(code_or_url)}
-        data = await self._client.request(
-            module,
-            method,
-            param,
-            comm={
-                "ct": "24",
-                "cv": "4747474",
-                "tmeAppID": "qqmusic",
-                "tmeLoginType": str(self.login_type),
+                "action": f"0-0-{int(time.time() * 1000)}",
+                "login_sig": "",
+                "h": "1",
+                "pt_3rd_aid": QQ_THIRD_APP_ID,
+                "js_ver": "25072815",
+                "aid": QQ_APP_ID,
+                "u1": LOGIN_JUMP,
+                "from_ui": "1",
+                "js_type": "1",
+                "t": "1",
+                "ptqrtoken": str(_hash33(self._qrsig, 0)),
+                "daid": QQ_DAID,
             },
         )
-        try:
-            return QQMusicCredential.from_login(data, self.login_type)
-        except ValueError as exc:
-            raise ParseException(f"{self.name}登录响应缺少凭证: {exc}") from exc
+        return _parse_ptui_callback(resp.text)
 
-    async def _qq_connect_code(self, check_sig_url: str) -> str:
-        if not check_sig_url.startswith("https://"):
+    async def _finish(self, redirect: str) -> QQMusicCredential:
+        if not redirect:
             raise ParseException("QQ 登录响应缺少跳转地址")
-        check = await self._get(
-            check_sig_url,
-            headers={"Referer": "https://xui.ptlogin2.qq.com/"},
+        await self._request("GET", redirect, follow_redirects=True)
+        code, uin = await self._authorize()
+        return await self._client.login(code, uin)
+
+    async def _authorize(self) -> tuple[str, str]:
+        p_uin = self._cookie("pt2gguin")
+        p_skey = self._cookie("p_skey")
+        if not p_uin or not self._cookie("pt_oauth_token") or not p_skey:
+            raise ParseException("QQ 登录未获得授权 Cookie")
+        state = secrets.token_urlsafe(18)
+        resp = await self._request(
+            "POST",
+            AUTHORIZE_URL,
+            data={
+                "response_type": "code",
+                "client_id": QQ_THIRD_APP_ID,
+                "redirect_uri": CALLBACK_URL,
+                "scope": "get_user_info",
+                "state": state,
+                "switch": "",
+                "from_ptlogin": "1",
+                "src": "1",
+                "update_auth": "1",
+                "openapi": "1010",
+                "g_tk": str(_hash33(p_skey, 5381)),
+                "auth_time": str(int(time.time())),
+            },
             follow_redirects=False,
         )
-        cookies = {name: value for name, value in check.cookies.items() if value}
-        p_skey = cookies.get("p_skey")
-        if not p_skey:
-            raise ParseException("QQ 登录未获得 p_skey")
-        g_tk = 5381
-        for char in p_skey:
-            g_tk += (g_tk << 5) + ord(char)
-        try:
-            authorize = await self._http.post(
-                "https://graph.qq.com/oauth2.0/authorize",
-                data={
-                    "response_type": "code",
-                    "client_id": QQ_CONNECT_APPID,
-                    "redirect_uri": "https://y.qq.com/portal/wx_redirect.html?login_type=1&surl=https://y.qq.com/",
-                    "scope": "get_user_info,get_app_friends",
-                    "state": "state",
-                    "switch": "",
-                    "from_ptlogin": "1",
-                    "src": "1",
-                    "update_auth": "1",
-                    "openapi": "1010_1030",
-                    "g_tk": str(g_tk & 0x7FFFFFFF),
-                    "auth_time": str(int(time.time() * 1000)),
-                    "ui": str(uuid.uuid4()),
-                },
-                headers={"Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items())},
-                follow_redirects=False,
-            )
-        except HTTPError as exc:
-            raise ParseException(f"QQ 授权请求失败: {exc!r}") from exc
-        location = authorize.headers.get("Location", "")
-        if code := parse_qs(urlparse(location).query).get("code", [""])[0]:
-            return code
-        else:
+        query = parse_qs(urlparse(resp.headers.get("Location", "")).query)
+        if query.get("state", [""])[0] != state:
+            raise ParseException("QQ 授权响应 state 不匹配")
+        code = query.get("code", [""])[0]
+        if not code:
             raise ParseException("QQ 授权未返回 code")
+        if uin := "".join(char for char in p_uin if char.isdigit()).lstrip("0"):
+            return code, uin
+        else:
+            raise ParseException("QQ 登录未获得有效 QQ 号")
