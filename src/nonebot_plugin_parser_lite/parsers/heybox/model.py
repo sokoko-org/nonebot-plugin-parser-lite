@@ -87,9 +87,10 @@ class CommentData(Struct):
 
 class Link(Struct):
     title: str
-    text: str
     create_at: int
     user: User
+    text: str = ""
+    """富文本 JSON；文章在 tree/v2 接口中为空，需要从 web/view 补全"""
     linkid: int | None = None
     link_style: int = 100
     has_video: int = 0
@@ -181,12 +182,14 @@ class BaseResult(Struct):
 
     @classmethod
     def from_app(cls, result: dict[str, Any]) -> Self:
+        """转换 tree/v2 接口结果（帖子主体分散在 body / bbs_link_content / stats 中）"""
         sections = result["link"]
         body = sections["body"]
         link = {
             **sections.get("bbs_link_content", {}),
             **body,
             **sections["stats"],
+            "linkid": body.get("link_id"),
             "create_at": body["create_time"],
         }
         return convert(
