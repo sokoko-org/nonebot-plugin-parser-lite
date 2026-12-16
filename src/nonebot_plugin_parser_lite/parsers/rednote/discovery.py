@@ -10,7 +10,8 @@ from ...data import ContentItem
 from ...download import DOWNLOADER
 from ...utils.format import replace_placeholder_to_sticker
 
-REDNOTE_PATTERN = re.compile(r"\[(?P<name>[^]]+)\]")
+# 跳过话题标记 `#xxx[话题]#` 中的 `[话题]`
+REDNOTE_PATTERN = re.compile(r"\[(?!话题\])(?P<name>[^]]+)\]")
 REDNOTE_RETRYABLE_HTTP_STATUSES = frozenset({422, 424})
 
 
