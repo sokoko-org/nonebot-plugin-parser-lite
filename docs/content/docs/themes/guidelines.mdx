@@ -7,15 +7,15 @@ icon: ListChecks
 ## Jinja2 转义原则
 
 <Callout type="error" title="不要使用 |e 过滤器">
-  数据在传入 Jinja2 前已统一转义，Jinja 环境的自动转义也已关闭。
+  数据在传入 Jinja2 前已统一转义，Jinja 环境的自动转义也已关闭
 
-  - 正确：`{{ post.title }}`
-  - 错误：`{{ post.title | e }}`（会被双重转义，显示成 `&amp;lt;`）
-</Callout>
+- 正确：`{{ post.title }}`
+- 错误：`{{ post.title | e }}`（会被双重转义，显示成 `&amp;lt;`）
+  </Callout>
 
 ## 歌词
 
-歌词以原始 LRC 文本传入，可能含时间轴、`[ti:]` 等标签和网易云 JSON 署名行。使用 `lyric_lines` 过滤器得到已清理、已转义的歌词行：
+歌词以原始 LRC 文本传入，可能含时间轴、`[ti:]` 等标签和网易云 JSON 署名行。使用 `lyric_lines` 过滤器得到已清理、已转义的歌词行
 
 ```jinja
 {% for line in lyric|lyric_lines %}
@@ -25,7 +25,7 @@ icon: ListChecks
 
 ## 必须有 main 容器
 
-截图区域取自 HTML 中的 `<main>` 节点，模板**必须包含 `<main>`**：
+截图区域取自 HTML 中的 `<main>` 节点，模板**必须包含 `<main>`**
 
 ```html
 <!DOCTYPE html>
@@ -44,14 +44,14 @@ icon: ListChecks
 
 ## CSS 与静态资源
 
-**相对路径**：CSS 与图片使用相对路径，起点是**主题根目录**。
+**相对路径**：CSS 与图片使用相对路径，起点是**主题根目录**
 
 ```html
 <link rel="stylesheet" href="theme.css" />
 <img src="assets/background.png" alt="背景" />
 ```
 
-**内置图标**：渲染器会自动注入 `icon.css`，无需引入外部图标库即可使用：
+**内置图标**：渲染器会自动注入 `icon.css`，无需引入外部图标库即可使用
 
 ```html
 <i class="fa-icon fa-heart"></i>
@@ -63,7 +63,7 @@ icon: ListChecks
 <i class="fa-icon fa-wand-magic-sparkles"></i>
 ```
 
-**深浅色**：结合 `data.theme` 切换：
+**深浅色**：结合 `data.theme` 切换
 
 ```css
 :root {
@@ -71,7 +71,7 @@ icon: ListChecks
   --text-color: #202020;
 }
 
-[data-theme='dark'] {
+[data-theme="dark"] {
   --bg-color: #1a1a1a;
   --text-color: #f5f5f5;
 }
@@ -95,7 +95,7 @@ body {
 </Accordion>
 <Accordion title="改了 CSS / HTML 但效果没变">
 
-渲染结果默认有缓存。开发调试时**递增 `theme.json` 的 `version`**（如 `1.0.0` → `1.0.1`）即可强制刷新。
+渲染结果默认有缓存。开发调试时**递增 `theme.json` 的 `version`**（如 `1.0.0` → `1.0.1`）即可强制刷新
 
 </Accordion>
 <Accordion title="图片显示为占位图">
@@ -107,7 +107,7 @@ body {
 </Accordion>
 <Accordion title="如何查看模板拿到的数据">
 
-在模板中临时输出 `data`：
+在模板中临时输出 `data`
 
 ```jinja
 <pre style="font-size: 10px; overflow: auto;">

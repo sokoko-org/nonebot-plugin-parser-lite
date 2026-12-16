@@ -34,7 +34,7 @@ export default function HomePage() {
             <span className="brand-gradient-text">直接在群里看</span>
           </h1>
           <p className="mt-6 max-w-2xl text-base text-fd-muted-foreground md:text-lg">
-            自动识别 {allPlatforms.length} 个平台的分享链接，把视频、图文、音频与热评渲染成一张卡片，不用跳转也能看完。
+            自动识别 {allPlatforms.length} 个平台的分享链接，把视频、图文、音频与热评渲染成一张卡片，不用跳转也能看完
           </p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Link

@@ -4,7 +4,7 @@
 
 <p align="center">
   基于 <a href="https://github.com/nonebot/nonebot2">NoneBot2</a> 的多平台链接分享解析插件。<br>
-  自动识别分享链接、BV 号与小程序卡片，渲染成可在群聊直接浏览的卡片。
+  自动识别分享链接、BV 号与小程序卡片，渲染成可在群聊直接浏览的卡片
 </p>
 
 <p align="center">
@@ -30,33 +30,33 @@
 
 ## 核心能力
 
-- **32 个平台** — B 站、抖音、微博、小红书、知乎、贴吧等内容平台，以及网易云、QQ 音乐等 6 个音乐平台。
-- **零指令触发** — 发链接即解析。
-- **评论区与富文本** — 热评、楼中楼、贴纸、投票、引用与 Live Photo。
-- **灵活的发送方式** — 自由组合卡片 / 正文 / 视频 / 音频，支持合并转发与懒下载。
-- **可替换的主题** — Jinja2 + CSS 渲染主题，按时间自动切换日夜模式，见 [主题商店](https://github.com/sokoko-org/nonebot-plugin-parser-themes)。
+- **32 个平台** — B 站、抖音、微博、小红书、知乎、贴吧等内容平台，以及网易云、QQ 音乐等音乐平台
+- **零指令触发** — 发链接即解析
+- **评论区与富文本** — 热评、楼中楼、贴纸、投票、引用与 Live Photo
+- **灵活的发送方式** — 自由组合卡片 / 正文 / 视频 / 音频，支持合并转发与懒下载
+- **可替换的主题** — Jinja2 + CSS 渲染主题，按时间自动切换日夜模式，见 [主题商店](https://github.com/sokoko-org/nonebot-plugin-parser-themes)
 
 ## 快速开始
 
-需要 Python >= 3.11，可选安装 FFmpeg（Live Photo、B 站音视频合并）。
+需要 Python >= 3.11，可选安装 FFmpeg（Live Photo、B 站音视频合并）
 
 ```shell
 uv add git+https://github.com/sokoko-org/nonebot-plugin-parser-lite.git --branch main
 ```
 
-加载插件后发一条链接即可。其他安装方式见 [快速开始](https://parser-docs.sokoko.org/docs/guide/quick-start/)。
+加载插件后发一条链接即可。其他安装方式见 [快速开始](https://parser-docs.sokoko.org/docs/guide/quick-start/)
 
 ## 常用指令
 
-- `@机器人 开启解析` / `@机器人 关闭解析` — 开关当前会话的解析。
-- `bm <BV号>` — 下载 B 站音频，也可引用一条链接后发送。
-- `@机器人 blogin` — 扫码登录 B 站，仅超级用户。
-- `@机器人 qqlogin` — 手机 QQ 扫码登录 QQ 音乐，仅超级用户。
-- `@机器人 解析统计` / `@机器人 全局解析统计` — 查看解析趋势与平台排行，[效果预览](https://parser-docs.sokoko.org/docs/features/stats/)。
+- `@机器人 开启解析` / `@机器人 关闭解析` — 开关当前会话的解析
+- `bm <BV号>` — 下载 B 站音频，也可引用一条链接后发送
+- `@机器人 blogin` — 扫码登录 B 站，仅超级用户
+- `@机器人 qqlogin` — 手机 QQ 扫码登录 QQ 音乐，仅超级用户
+- `@机器人 解析统计` / `@机器人 全局解析统计` — 查看解析趋势与平台排行，[效果预览](https://parser-docs.sokoko.org/docs/features/stats/)
 
 ## 文档与社区
 
-- **使用文档** — [parser-docs.sokoko.org](https://parser-docs.sokoko.org)（源码位于 [`docs/`](docs)）
+- **使用文档** — [parser-docs.sokoko.org](https://parser-docs.sokoko.org)
 - **主题开发** — [主题开发指南](https://parser-docs.sokoko.org/docs/themes/)
 - **独立版** — [独立版文档](https://parser-docs.sokoko.org/docs/standalone/)（发布在 [`standalone`](https://github.com/sokoko-org/nonebot-plugin-parser-lite/tree/standalone) 分支）
 - **交流反馈** — [Discussions](https://github.com/sokoko-org/nonebot-plugin-parser-lite/discussions) · [Issues](https://github.com/sokoko-org/nonebot-plugin-parser-lite/issues/new/choose)
@@ -67,7 +67,7 @@ uv add git+https://github.com/sokoko-org/nonebot-plugin-parser-lite.git --branch
 - [LoCCai/nonebot-plugin-parser-m](https://github.com/LoCCai/nonebot-plugin-parser-m) — 本项目基于此项目开发并大幅重构
 - [adrienbrault/blitz-py](https://github.com/adrienbrault/blitz-py) — 高性能高兼容的渲染引擎
 
-完整名单见 [致谢与许可](https://parser-docs.sokoko.org/docs/about/credits/)。
+完整名单见 [致谢与许可](https://parser-docs.sokoko.org/docs/about/credits/)
 
 <p align="center">
   <a href="https://github.com/sokoko-org/nonebot-plugin-parser-lite/graphs/contributors">
@@ -77,4 +77,4 @@ uv add git+https://github.com/sokoko-org/nonebot-plugin-parser-lite.git --branch
 
 ## License
 
-本项目代码采用 [MIT](LICENSE) 开源；第三方代码和资源保留各自许可，见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+本项目代码采用 [MIT](LICENSE) 开源；第三方代码和资源保留各自许可，见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)

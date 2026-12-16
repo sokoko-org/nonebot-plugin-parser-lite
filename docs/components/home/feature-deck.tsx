@@ -126,7 +126,7 @@ function CTA() {
   return (
     <div className="max-w-xl text-center">
       <h2 className="text-3xl font-bold tracking-tight md:text-4xl">让群聊里的每一条链接都好看起来</h2>
-      <p className="mt-4 text-fd-muted-foreground">安装插件，在 NoneBot 中加载，然后发一条链接。所有配置都有默认值。</p>
+      <p className="mt-4 text-fd-muted-foreground">安装插件，在 NoneBot 中加载，然后发一条链接</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link
           href="/docs/guide/quick-start"

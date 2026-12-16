@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc" font-family="'Microsoft YaHei UI','Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Source Han Sans SC','Segoe UI',Arial,sans-serif">
   <title id="title">nonebot-plugin-parser-lite</title>
-  <desc id="desc">NoneBot2 链接分享解析插件：左右两侧为插件实际渲染出的 B 站与小红书卡片。</desc>
+  <desc id="desc">NoneBot2 链接分享解析插件</desc>
   <defs>
     <style>
       .bg { fill: #FBF9FC; }
@@ -60,11 +60,7 @@
       <text x="600" y="82" font-size="13" letter-spacing="1.5" class="t-muted" fill="#6F6876">NONEBOT2 · LINK SHARE PARSER</text>
       <text x="600" y="148" font-size="42" font-weight="800" class="t-primary" fill="#1B1820">把分享链接，变成</text>
       <text x="600" y="204" font-size="42" font-weight="800" fill="url(#brand)">值得一看的卡片</text>
-      <text x="600" y="246" font-size="16" class="t-muted" fill="#6F6876">视频 · 图文 · 音频 · 评论区 · Live Photo，发链接即解析</text>
-    </g>
-
-    <g transform="translate(0 276)">
-      <g transform="translate(346.1 0)"><rect width="66.1" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#FB7299" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">B 站</text></g><g transform="translate(420.2 0)"><rect width="64.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#FE2C55" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">抖音</text></g><g transform="translate(492.2 0)"><rect width="64.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#E6162D" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">微博</text></g><g transform="translate(564.2 0)"><rect width="77.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#FF2442" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">小红书</text></g><g transform="translate(649.2 0)"><rect width="64.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#1772F6" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">知乎</text></g><g transform="translate(721.2 0)"><rect width="64.0" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#3388FF" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">贴吧</text></g><g transform="translate(793.2 0)"><rect width="60.6" height="28" rx="14" class="chip" fill="#FFFFFF" stroke="#E7E3EA" /><circle cx="16" cy="14" r="4" fill="#8A8F98" /><text x="25" y="18.5" font-size="13" class="t-primary" fill="#1B1820">+26</text></g>
+      <text x="600" y="246" font-size="16" class="t-muted" fill="#6F6876">视频 · 图文 · 音频 · 评论区 · Live Photo</text>
     </g>
 
     <g transform="translate(600 344)" text-anchor="middle">

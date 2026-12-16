@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     template: `%s | ${site.shortName}`
   },
   description:
-    'NoneBot2 链接分享自动解析插件：B 站、抖音、微博、小红书等 30+ 平台，支持视频、图文、评论区与 Live Photo 渲染。'
+    'NoneBot2 链接分享自动解析插件：B 站、抖音、微博、小红书等多个平台，支持视频、图文、评论区与 Live Photo 渲染'
 }
 
 export default function Layout({ children }: { children: ReactNode }) {

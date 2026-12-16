@@ -23,7 +23,7 @@ icon: CircleQuestionMark
 </Accordion>
 <Accordion title="视频能发出但手机上无法播放">
 
-多半是 HEVC / AV1 编码的兼容性问题，将 B 站编码限定为 H.264：
+多半是 HEVC / AV1 编码的兼容性问题，将 B 站编码限定为 H.264
 
 ```bash
 plite_bili_video_codes=["avc"]
@@ -32,12 +32,12 @@ plite_bili_video_codes=["avc"]
 </Accordion>
 <Accordion title="协议端和 NoneBot 不在同一台机器，媒体发不出去">
 
-协议端无法读取 NoneBot 本地的文件路径。开启 `plite_use_base64=true`，注意它会显著增加内存与带宽占用。
+协议端无法读取 NoneBot 本地的文件路径。开启 `plite_use_base64=true`，注意它会显著增加内存与带宽占用
 
 </Accordion>
 <Accordion title="卡片图片发送失败">
 
-部分协议端不支持 WebP，改为 JPEG：
+部分协议端不支持 WebP，改为 JPEG
 
 ```bash
 plite_render_format="jpeg"
@@ -46,7 +46,7 @@ plite_render_format="jpeg"
 </Accordion>
 <Accordion title="Live Photo 很慢或占用很高">
 
-Live Photo 需要 FFmpeg 转码。设备性能不足时关闭它，插件会分别发送底图与动图：
+Live Photo 需要 FFmpeg 转码。设备性能不足时关闭它，插件会分别发送底图与动图
 
 ```bash
 plite_live_photo=false
@@ -55,7 +55,7 @@ plite_live_photo=false
 </Accordion>
 <Accordion title="卡片里的 emoji 显示为方块">
 
-尝试固定使用下载的 emoji 字体：
+尝试固定使用下载的 emoji 字体
 
 ```bash
 plite_emoji_style="twitter"
@@ -64,9 +64,9 @@ plite_emoji_style="twitter"
 </Accordion>
 <Accordion title="知乎回答只显示了一部分">
 
-需要配置带登录态的 `plite_zhihu_ck`，见 [Cookie 与登录](/docs/advanced/cookies#知乎)。
+需要配置带登录态的 `plite_zhihu_ck`，见 [Cookie 与登录](/docs/advanced/cookies#知乎)
 
 </Accordion>
 </Accordions>
 
-没有找到答案？前往 [Discussions](https://github.com/sokoko-org/nonebot-plugin-parser-lite/discussions) 提问，确认是插件缺陷后再提交 [Issue](https://github.com/sokoko-org/nonebot-plugin-parser-lite/issues)。
+没有找到答案？前往 [Discussions](https://github.com/sokoko-org/nonebot-plugin-parser-lite/discussions) 提问，确认是插件缺陷后再提交 [Issue](https://github.com/sokoko-org/nonebot-plugin-parser-lite/issues)

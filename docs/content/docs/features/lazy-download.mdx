@@ -4,7 +4,7 @@ description: 先发卡片，用户需要时再下载媒体
 icon: Download
 ---
 
-开启后插件**只发送总结卡片**，用户发送下载命令时才下载视频 / 音频，节省带宽与存储。
+开启后插件**只发送总结卡片**，用户发送下载命令时才下载视频 / 音频
 
 ```bash title=".env"
 plite_lazy_download=true
@@ -18,4 +18,4 @@ plite_download_command=["xz", "下载"]
 - 卡片发出后，同一会话中的**同一用户**在超时时间内发送 `xz` 或 `下载` 即可获取媒体
 - 至少要配置一条下载命令
 - 同一用户的下载任务进行中时，重复请求会提示「资源正在下载或发送中」
-- 开启懒下载时卡片**始终先单独发送**，此时 `plite_send_components` 中的 `card` 不可关闭，其余内容块仍按[发送组合](/docs/features/send-components)发送
+- 开启懒下载时卡片**始终先单独发送**，此时 `plite_send_components` 中的 `card` 不可关闭，其余内容块仍按 [发送组合](/docs/features/send-components) 发送

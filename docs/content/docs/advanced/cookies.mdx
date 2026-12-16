@@ -4,51 +4,53 @@ description: 需要登录态的平台如何配置
 icon: KeyRound
 ---
 
-大多数平台**不需要任何登录态**即可解析。下列情况需要额外配置。
+大多数平台**不需要任何登录态**即可解析。下列情况需要额外配置
 
 ## B 站扫码登录
 
-向机器人发送（需要 @，仅 SUPERUSER）：
+向机器人发送（需要 @，仅 SUPERUSER）
 
 ```text
 @机器人 blogin
 ```
 
-使用 B 站 App 扫码确认。凭证保存到插件配置目录的 `bilibili_credential.json` 并自动刷新，登录后可获取更高清晰度。
+使用 B 站 App 扫码确认。凭证保存到插件配置目录的 `bilibili_credential.json` 并自动刷新，登录后可获取更高清晰度
 
 ## QQ 音乐扫码登录
 
-QQ 音乐需要登录后才能解析。向机器人发送（需要 @，仅 SUPERUSER）：
+QQ 音乐需要登录后才能解析
+
+向机器人发送（需要 @，仅 SUPERUSER）
 
 ```text
 @机器人 qqlogin   # 手机 QQ 扫码
 ```
 
-凭证保存到插件配置目录的 `qqmusic_credential.json`，过期后自动续期。
+凭证保存到插件配置目录的 `qqmusic_credential.json`，过期后自动续期
 
 ## 知乎
 
-需要具有登录态的 Cookie 才能完整获取回答内容。
+需要具有登录态的 Cookie 才能完整获取回答内容
 
 ```bash title=".env"
 plite_zhihu_ck="z_c0=xxxx; d_c0=xxxx; _xsrf=xxxx"
 ```
 
-**必须**包含 `z_c0`，建议同时包含 `d_c0` 与 `_xsrf`。
+**必须**包含 `z_c0`，建议同时包含 `d_c0` 与 `_xsrf`
 
 ## Linux Do
 
-部分帖子需要登录或达到一定阅读等级才能查看。
+部分帖子需要登录或达到一定阅读等级才能查看
 
 ```bash title=".env"
 plite_linuxdo_ck="xxxx"
 ```
 
-服务器更新的 Cookie 会缓存到插件配置目录的 `linuxdo_cookies.txt`，仅在配置项为空时使用。
+服务器更新的 Cookie 会缓存到插件配置目录的 `linuxdo_cookies.txt`，仅在配置项为空时使用
 
 ## X (Twitter)
 
-R18 帖子与帖子翻译需要登录才能查看。
+R18 帖子与帖子翻译需要登录才能查看
 
 ```bash title=".env"
 plite_x_ck="auth_token=xxx"
@@ -60,4 +62,4 @@ plite_x_ck="auth_token=xxx"
 2. 按 <kbd>F12</kbd> 打开开发者工具 → **应用 (Application)** → **Cookie**
 3. 复制所需字段，按 `name=value; name2=value2` 的格式填写
 
-<Callout type="error">Cookie 等同于账号密码，请勿泄露或提交到公开仓库。</Callout>
+<Callout type="error">Cookie 等同于账号密码，请勿泄露或提交到公开仓库</Callout>
