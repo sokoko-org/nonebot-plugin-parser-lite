@@ -7,11 +7,13 @@ icon: ListChecks
 ## Jinja2 转义原则
 
 <Callout type="error" title="不要使用 |e 过滤器">
-  数据在传入 Jinja2 前已统一转义，Jinja 环境的自动转义也已关闭
+
+数据在传入 Jinja2 前已统一转义，Jinja 环境的自动转义也已关闭
 
 - 正确：`{{ post.title }}`
 - 错误：`{{ post.title | e }}`（会被双重转义，显示成 `&amp;lt;`）
-  </Callout>
+
+</Callout>
 
 ## 歌词
 
