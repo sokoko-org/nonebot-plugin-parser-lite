@@ -7,7 +7,10 @@ export const site = {
   themesRepo: 'https://github.com/sokoko-org/nonebot-plugin-parser-themes'
 }
 
-/** public 目录资源路径（站点部署在域名根路径，原样返回；保留此函数便于将来迁移到子路径） */
+/**
+ * public 目录资源路径
+ * 站点部署在域名根路径，原样返回；保留以便将来迁移到子路径
+ */
 export function asset(path: string) {
   return path
 }

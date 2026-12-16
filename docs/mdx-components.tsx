@@ -6,7 +6,7 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 import type { MDXComponents } from 'mdx/types'
 
-import { PlatformMatrix } from '@/components/platform-matrix'
+import { PlatformIds, PlatformMatrix } from '@/components/platform-matrix'
 import { Showcase } from '@/components/showcase'
 import { StatsPreview } from '@/components/stats-preview'
 import { asset } from '@/lib/site'
@@ -23,6 +23,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     File,
     Files,
     Folder,
+    PlatformIds,
     PlatformMatrix,
     Showcase,
     StatsPreview,

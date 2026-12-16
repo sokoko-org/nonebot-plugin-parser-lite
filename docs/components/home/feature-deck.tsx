@@ -3,10 +3,12 @@
 import Link from 'next/link'
 import { useRef } from 'react'
 
+import { allPlatforms } from '@/lib/platforms'
+
 import { lerp, segment, useReducedMotion, useScrollProgress } from './use-scroll'
 
 const cards = [
-  { cn: '多平台', en: 'PLATFORMS', center: 'B站 · 抖音\n小红书 · 微博\n+ 28', bg: '#D3F5F1', fg: '#0F5A54' },
+  { cn: '多平台', en: 'PLATFORMS', center: `B站 · 抖音\n小红书 · 微博\n+ ${allPlatforms.length - 4}`, bg: '#D3F5F1', fg: '#0F5A54' },
   { cn: '零指令', en: 'ZERO COMMAND', center: '发链接\n就解析', bg: '#FFE1EA', fg: '#8A1D45' },
   { cn: '评论区', en: 'COMMENTS', center: '热评\n楼中楼', bg: '#E4F7E9', fg: '#24603A' },
   { cn: '富文本', en: 'RICH CONTENT', center: '贴纸 · 投票\nLive Photo', bg: '#C9EEEA', fg: '#0D4F4A' },

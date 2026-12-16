@@ -1,8 +1,8 @@
 /**
  * fumadocs-ui 界面文案的中文翻译
  *
- * key 格式为 `英文原文(组件备注)(调用备注)`，与 @fuma-translate/react 的查找规则一致。
- * 升级 fumadocs-ui 后如出现英文，可在 node_modules/fumadocs-ui/dist 中搜索 `t("` 核对 key。
+ * key 格式为 `英文原文(组件备注)(调用备注)`，与 @fuma-translate/react 的查找规则一致
+ * 升级 fumadocs-ui 后如出现英文，可在 node_modules/fumadocs-ui/dist 中搜索 `t("` 核对 key
  */
 export const zhCN: Record<string, string> = {
   'Back to Home(404 not found page)': '返回首页',

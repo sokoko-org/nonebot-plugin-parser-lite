@@ -1,4 +1,4 @@
-import { contentPlatforms, musicPlatforms, type Support } from '@/lib/platforms'
+import { allPlatforms, contentPlatforms, musicPlatforms, type Support } from '@/lib/platforms'
 
 function Mark({ value }: { value: Support }) {
   if (value === true) return <span title="支持">✅</span>
@@ -22,6 +22,7 @@ export function PlatformMatrix({ kind = 'content' }: { kind?: 'content' | 'music
         <thead>
           <tr>
             <th>平台</th>
+            <th>配置 ID</th>
             <th className="text-center!">音频</th>
             <th className="text-center!">评论区渲染</th>
           </tr>
@@ -31,6 +32,9 @@ export function PlatformMatrix({ kind = 'content' }: { kind?: 'content' | 'music
             <tr key={p.id}>
               <td>
                 <Name name={p.name} color={p.color} />
+              </td>
+              <td>
+                <code>{p.id}</code>
               </td>
               <td className="text-center">
                 <Mark value={p.audio} />
@@ -82,5 +86,20 @@ export function PlatformMatrix({ kind = 'content' }: { kind?: 'content' | 'music
         ))}
       </tbody>
     </table>
+  )
+}
+
+/** 平台配置 ID 列表 */
+export function PlatformIds({ kind = 'all' }: { kind?: 'all' | 'content' | 'music' }) {
+  const list = kind === 'music' ? musicPlatforms : kind === 'content' ? contentPlatforms : allPlatforms
+  return (
+    <p>
+      {list.map((p, i) => (
+        <span key={p.id}>
+          {i > 0 && '、'}
+          <code title={p.name}>{p.id}</code>
+        </span>
+      ))}
+    </p>
   )
 }

@@ -1,5 +1,5 @@
 /**
- * 支持矩阵：与仓库 README 的「支持的平台」表格保持一致
+ * 平台数据的唯一来源，文档表格、ID 列表和首页计数均由此生成
  * true = 支持，false = 尚未适配，null = 平台暂无此类内容
  */
 export type Support = boolean | null
