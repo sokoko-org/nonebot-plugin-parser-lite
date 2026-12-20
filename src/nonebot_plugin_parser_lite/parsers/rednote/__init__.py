@@ -37,6 +37,11 @@ class RedNoteParser(BaseParser):
         r"(?P<type>explore|search_result|discovery/item)/(?P<note_id>[0-9a-zA-Z]+)",
         params={"xsec_token": {}},
     )
+    @handle(
+        "rednote.com",
+        r"(?P<type>explore|search_result|discovery/item)/(?P<note_id>[0-9a-zA-Z]+)",
+        params={"xsec_token": {}},
+    )
     async def _parse_common(self, searched: MatchWithParams):
         # parse_type = searched["type"]
         note_id = searched["note_id"]
