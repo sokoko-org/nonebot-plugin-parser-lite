@@ -1,5 +1,6 @@
 """Blitz 原生 CSS 绘制与长图分段"""
 
+from contextlib import closing
 from math import ceil
 from typing import Any, Final, cast
 
@@ -69,7 +70,12 @@ def render_html(
         if physical_height <= frame_height
         else frame_height - 2 * padding
     )
-    canvas = Image.new("RGBA", (physical_width, physical_height))
+    # 单帧直接返回原生像素缓冲区，避免再创建画布、复制帧和裁切副本。
+    canvas = (
+        Image.new("RGBA", (physical_width, physical_height))
+        if physical_height > frame_height
+        else None
+    )
     for offset in range(0, physical_height, tile_height):
         end = min(offset + tile_height, physical_height)
         start = max(0, offset - padding)
@@ -87,16 +93,24 @@ def render_html(
             "scale": scale,
         }
         w, h, rgba = blitz_py.render_rgba(html, css=viewport_css, **frame_options)
-        frame = Image.frombytes("RGBA", (w, h), rgba)
+        frame = Image.frombuffer("RGBA", (w, h), rgba, "raw", "RGBA", 0, 1)
         del rgba
-        with frame:
-            with frame.crop(
-                (
-                    0,
-                    offset - start,
-                    frame.width,
-                    end - start,
+        if canvas is None:
+            if frame.size == (physical_width, physical_height):
+                return frame
+            with closing(frame):
+                return frame.crop((0, 0, physical_width, physical_height))
+        # Image.Image 的上下文退出不释放像素，须在下一帧分配前显式关闭。
+        with closing(frame):
+            with closing(
+                frame.crop(
+                    (
+                        0,
+                        offset - start,
+                        frame.width,
+                        end - start,
+                    )
                 )
             ) as part:
                 canvas.paste(part, (0, offset))
-    return canvas
+    return cast(Image.Image, canvas)
