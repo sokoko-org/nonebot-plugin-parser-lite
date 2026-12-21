@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Mapping
+from contextlib import closing
 
 # from datetime import datetime
 from io import BytesIO
@@ -119,14 +120,18 @@ async def encode_canvas(
         width, height = canvas.size
 
         def raw_pixels() -> bytes:
-            with canvas:
+            with closing(canvas):
                 return canvas.tobytes()
 
         rgba = await asyncio.to_thread(raw_pixels)
         return image_format, await FFmpeg.rgba_to_webp(rgba, width, height)
 
     def encode_jpeg() -> bytes:
-        with canvas, canvas.convert("RGB") as rgb, BytesIO() as output:
+        with (
+            closing(canvas),
+            closing(canvas.convert("RGB")) as rgb,
+            BytesIO() as output,
+        ):
             rgb.save(output, format="JPEG", quality=85, subsampling=0)
             return output.getvalue()
 
