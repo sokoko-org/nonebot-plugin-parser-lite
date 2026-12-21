@@ -118,14 +118,7 @@ class ImageRenderMixin:
                         theme_definition=selected_theme,
                     )
                     image_path = base_path.with_suffix(f".{image_format}")
-                    temp_path = image_path.with_name(
-                        f".{image_path.stem}.{uuid.uuid4().hex}.tmp{image_path.suffix}"
-                    )
-                    try:
-                        await temp_path.write_bytes(image_raw)
-                        await temp_path.replace(image_path)
-                    finally:
-                        await temp_path.unlink(missing_ok=True)
+                    await image_path.write_bytes(image_raw)
                     entry = await CacheManager.set_cached_file(
                         base_path, image_path, size_bytes=len(image_raw)
                     )

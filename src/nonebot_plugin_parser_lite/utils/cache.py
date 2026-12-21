@@ -71,17 +71,10 @@ def _sync_read_meta(meta_path: str) -> dict | None:
 
 
 def _sync_write_meta(meta_path: str, payload: dict) -> bool:
-    """原子写入 .meta。先写临时文件再 rename"""
-    tmp = f"{meta_path}.part"
-    try:
-        with open(tmp, "w", encoding="utf-8") as file:
-            json.dump(payload, file, ensure_ascii=False, separators=(",", ":"))
-        os.replace(tmp, meta_path)
-        return True
-    except OSError:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        return False
+    """原子写入 .meta"""
+    with open(meta_path, "w", encoding="utf-8") as file:
+        json.dump(payload, file, ensure_ascii=False, separators=(",", ":"))
+    return True
 
 
 # (file_path, mtime) 之于每个 .meta

@@ -106,13 +106,11 @@ async def _save_font(provider: str, version: str, font: EmojiFont) -> None:
         (filename, data),
         (f"{provider}.json", ujson.dumps(metadata).encode()),
     ):
-        temporary = FONT_DIR / f"{name}.tmp"
-        await temporary.write_bytes(content)
-        await temporary.replace(FONT_DIR / name)
-    # 旧版本按版本号命名字体文件
-    async for legacy in FONT_DIR.glob(f"{provider}-*.woff2"):
-        with contextlib.suppress(OSError):
-            await legacy.unlink()
+        await (FONT_DIR / name).write_bytes(content)
+    # # 旧版本按版本号命名字体文件
+    # async for legacy in FONT_DIR.glob(f"{provider}-*.woff2"):
+    #     with contextlib.suppress(OSError):
+    #         await legacy.unlink()
 
 
 async def _get(urls: Iterable[str], max_size: int, parse: Callable[[bytes], T]) -> T:

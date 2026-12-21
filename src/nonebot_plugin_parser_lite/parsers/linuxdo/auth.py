@@ -1,7 +1,4 @@
-from __future__ import annotations
-
 import asyncio
-import os
 from time import monotonic
 
 from anyio import Path
@@ -149,10 +146,7 @@ class LinuxDoAuth:
             ):
                 return
             await self.cookie_path.parent.mkdir(parents=True, exist_ok=True)
-            temporary_path = self.cookie_path.with_name(f".{self.cookie_path.name}.tmp")
-            await temporary_path.write_text(content, encoding="utf-8")
-            os.chmod(str(temporary_path), 0o600)
-            os.replace(str(temporary_path), str(self.cookie_path))
+            await self.cookie_path.write_text(content, encoding="utf-8")
         except Exception as exc:
             logger.warning(f"保存 Linux.do Cookie 缓存失败: {type(exc).__name__}")
 
