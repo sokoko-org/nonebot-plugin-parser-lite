@@ -1,5 +1,7 @@
-import msgspec
-from msgspec import Struct, convert, field
+from urllib.parse import urljoin
+
+from msgspec import Struct, field
+from msgspec.json import Decoder
 
 from ...creator import Creator
 from ...data import ContentItem
@@ -21,12 +23,16 @@ class Atlas(Struct):
     img_list: list[str] = field(name="list")
 
     @property
+    def music_url(self):
+        if not self.music:
+            return
+        return urljoin(f"https://{self.musicCdnList[0].cdn}", self.music)
+
+    @property
     def img_urls(self) -> list[str]:
         if not self.img_list:
             return []
-
-        cdn = self.cdnList[0].cdn
-        return [f"https://{cdn}/{route}" for route in self.img_list]
+        return [urljoin(f"https://{self.cdnList[0].cdn}", img) for img in self.img_list]
 
 
 class ExtParams(Struct):
@@ -85,8 +91,7 @@ class Photo(Struct):
                 Creator.images(
                     atlas.img_urls,
                     cache_keys=[
-                        f"kuaishou:{self.photoId}:{route}"
-                        for route in atlas.img_list
+                        f"kuaishou:{self.photoId}:{route}" for route in atlas.img_list
                     ],
                 )
             )
@@ -97,15 +102,4 @@ class Info(Struct):
     photo: Photo
 
 
-PHOTO_INFO_PATH = "/rest/wd/ugH5App/photo/simple/info"
-ENCODED_PHOTO_INFO_PATH = "0sftu0xe0vhI6Bqq0qipup0tjnqmf"
-
-
-def decode_init_state(data: str) -> Photo:
-    init_state = msgspec.json.decode(data, type=dict[str, object])
-
-    for key, value in init_state.items():
-        if ENCODED_PHOTO_INFO_PATH in key:
-            return convert(value, Info).photo
-
-    raise ValueError(f"INIT_STATE 中未找到作品信息接口: {PHOTO_INFO_PATH}")
+decoder = Decoder(Info)
