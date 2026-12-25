@@ -1,6 +1,6 @@
 from .bilibili.app.archive.middleware.v1 import preload_pb2
 from .bilibili.app.dynamic.v2 import dynamic_pb2
-from .client import GRPC_CLIENT
+from .client import get_grpc_client
 from .credential import Credential
 from .opus import Opus
 
@@ -31,7 +31,7 @@ class Dynamic:
                 local_time=8,
                 player_args=preload_pb2.PlayerArgs(qn=32, fnval=400),
             )
-            self.detail = await GRPC_CLIENT.request(
+            self.detail = await get_grpc_client().request(
                 "/bilibili.app.dynamic.v2.Dynamic/DynDetail",
                 req,
                 dynamic_pb2.DynDetailReply,

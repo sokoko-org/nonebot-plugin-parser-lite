@@ -14,7 +14,7 @@ from ...utils.bilibili.a2v import bv2av
 from ...utils.bilibili.bangumi import Bangumi
 from ...utils.bilibili.bilibili.app.dynamic.v2 import dynamic_pb2, opus_pb2
 from ...utils.bilibili.bilibili.main.community.reply.v1 import reply_pb2
-from ...utils.bilibili.client import HEADERS
+from ...utils.bilibili.client import HEADERS, close_clients
 from ...utils.bilibili.comment import CommentResourceType, get_comments
 from ...utils.bilibili.credential import Credential
 from ...utils.bilibili.dynamic import Dynamic
@@ -190,9 +190,11 @@ class BilibiliParser(BaseParser):
             if self.black_mids is None:
                 self.black_mids = set()
 
-    async def on_startup(self) -> None:
-        """预热黑名单"""
-        await self.load_black_list()
+    async def aclose(self) -> None:
+        try:
+            await super().aclose()
+        finally:
+            await close_clients()
 
     async def raise_if_in_black_list(self, mid: int):
         """
@@ -201,7 +203,7 @@ class BilibiliParser(BaseParser):
         :raise TipException: 用户在黑名单中
         """
         if self.black_mids is None:
-            # 正常不会走这里兜底
+            # 首次需要检查黑名单时再加载，并注册后续刷新任务。
             async with self._black_list_lock:
                 if self.black_mids is None:
                     await self.load_black_list()

@@ -7,6 +7,7 @@ from httpx import AsyncClient
 import ujson
 
 from ...constants import COMMON_HEADER, COMMON_TIMEOUT
+from ...utils.http import ssl_context
 from ...utils.log import logger
 
 callback_pattern = re.compile(r"visitor_gray_callback\((.*)\)")
@@ -18,12 +19,25 @@ class AuthHelper:
     _refresh_lock: asyncio.Lock | None = None
 
     XSRF_TTL: float = 3 * 60 * 60  # XSRF 有效期，暂定 3 小时
-    SESSION: AsyncClient = AsyncClient(timeout=COMMON_TIMEOUT, headers=COMMON_HEADER)
+    _session: AsyncClient | None = None
+
+    @classmethod
+    def _get_session(cls) -> AsyncClient:
+        if cls._session is None:
+            cls._session = AsyncClient(
+                timeout=COMMON_TIMEOUT, headers=COMMON_HEADER, verify=ssl_context()
+            )
+        return cls._session
 
     @classmethod
     async def aclose(cls) -> None:
         """关闭全局 HTTP 会话以释放连接/文件描述符"""
-        await cls.SESSION.aclose()
+        if cls._session is not None:
+            session, cls._session = cls._session, None
+            cls.xsrf_token = ""
+            cls.xsrf_obtained_at = None
+            cls._refresh_lock = None
+            await session.aclose()
 
     @classmethod
     def _need_refresh(cls) -> bool:
@@ -36,7 +50,8 @@ class AuthHelper:
     async def init_visitor(cls):
         """Initialize visitor auth"""
         try:
-            resp = await cls.SESSION.post(
+            session = cls._get_session()
+            resp = await session.post(
                 "https://visitor.passport.weibo.cn/visitor/genvisitor2",
                 headers={
                     "Content-Type": "application/x-www-form-urlencoded",
@@ -50,14 +65,14 @@ class AuthHelper:
                 if json_data.get("retcode") == 20000000:
                     sub = json_data["data"]["sub"]
                     subp = json_data["data"]["subp"]
-                    cls.SESSION.cookies.set("SUB", sub, domain=".weibo.com")
-                    cls.SESSION.cookies.set("SUBP", subp, domain=".weibo.com")
-                    await cls.SESSION.get(
+                    session.cookies.set("SUB", sub, domain=".weibo.com")
+                    session.cookies.set("SUBP", subp, domain=".weibo.com")
+                    await session.get(
                         "https://www.weibo.com",
                         headers={"Referer": "https://visitor.passport.weibo.cn/"},
                     )
                     cls.xsrf_token = (
-                        cls.SESSION.cookies.get("XSRF-TOKEN", domain=".weibo.com") or ""
+                        session.cookies.get("XSRF-TOKEN", domain=".weibo.com") or ""
                     )
                     cls.xsrf_obtained_at = asyncio.get_event_loop().time()
         except Exception as e:
@@ -81,7 +96,7 @@ class AuthHelper:
     async def get(
         cls, url: str, params: dict | None = None, follow_redirects: bool = False
     ):
-        return await cls.SESSION.get(
+        return await cls._get_session().get(
             url=url,
             params=params,
             headers=await cls.get_headers(),
@@ -97,7 +112,7 @@ class AuthHelper:
         data: Mapping[str, Any] | None = None,
         follow_redirects: bool = False,
     ):
-        return await cls.SESSION.post(
+        return await cls._get_session().post(
             url=url,
             params=params,
             json=json,

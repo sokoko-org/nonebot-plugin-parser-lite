@@ -4,7 +4,7 @@ import urllib.parse
 from anyio import Path
 import ujson
 
-from .client import HTTP_CLIENT
+from .client import get_http_client
 from .exceptions import BiliHelperException, CookiesRefreshException
 from .sign import enc_sign
 
@@ -82,7 +82,7 @@ class Credential:
         刷新 cookies
         """
         resp = (
-            await HTTP_CLIENT.post(
+            await get_http_client().post(
                 "https://passport.bilibili.com/api/v2/oauth2/refresh_token",
                 params=enc_sign(
                     {

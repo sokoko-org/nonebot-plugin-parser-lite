@@ -13,6 +13,7 @@ from httpx import AsyncClient, HTTPError
 
 from ...constants import COMMON_TIMEOUT
 from ...exception import ParseException, TipException
+from ...utils.http import ssl_context
 from ...utils.log import logger
 from .qrc import decode_lyric_field
 from .sign import build_sign_headers, serialize_request
@@ -143,6 +144,7 @@ class QQMusicClient:
         self._loaded = False
         self._lock = asyncio.Lock()
         self.http = AsyncClient(
+            verify=ssl_context(),
             timeout=COMMON_TIMEOUT,
             follow_redirects=True,
             cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),

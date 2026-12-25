@@ -3,7 +3,7 @@ from typing import Literal, TypeVar, overload
 
 from msgspec import Struct, convert, field
 
-from .client import ENVIRONMENT, HTTP_CLIENT, MOBI_APP
+from .client import ENVIRONMENT, MOBI_APP, get_http_client
 from .credential import Credential
 from .exceptions import BiliHelperException
 from .sign import enc_app_sign
@@ -177,7 +177,7 @@ class Search:
         result_type: type[SearchResultT],
     ) -> SearchResultT:
         result = (
-            await HTTP_CLIENT.get(
+            await get_http_client().get(
                 url=f"https://app.bilibili.com/{path}",
                 params=enc_app_sign(params),
                 headers={"app-key": MOBI_APP, "env": ENVIRONMENT},
