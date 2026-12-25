@@ -93,8 +93,6 @@ async def _on_startup() -> None:
 
     register_extra_matchers()
 
-    await REGISTRY.run_startup()
-
 
 @driver.on_shutdown
 async def _on_shutdown() -> None:
@@ -213,11 +211,8 @@ def register_extra_matchers() -> None:
 
 
 def _register_qqmusic_matchers() -> None:
-    qqp = cast(
-        "QQMusicParser | None",
-        REGISTRY.get_parser_by_platform(PlatformEnum.QQMUSIC),
-    )
-    if qqp is None:
+    parser_cls = REGISTRY.class_for_platform(PlatformEnum.QQMUSIC)
+    if parser_cls is None:
         return
 
     @on_alconna(
@@ -227,6 +222,7 @@ def _register_qqmusic_matchers() -> None:
         rule=to_me(),
     ).handle()
     async def _():
+        qqp = cast("QQMusicParser", REGISTRY.instance(parser_cls))
         try:
             qrcode = await qqp.login_with_qrcode()
         except ParseException as exc:
@@ -244,12 +240,8 @@ def _register_qqmusic_matchers() -> None:
 
 
 def _register_bilibili_matchers() -> None:
-    bilip = cast(
-        "BilibiliParser | None",
-        REGISTRY.get_parser_by_platform(PlatformEnum.BILIBILI),
-    )
-
-    if bilip is not None:
+    parser_cls = REGISTRY.class_for_platform(PlatformEnum.BILIBILI)
+    if parser_cls is not None:
 
         @on_alconna(
             Alconna(
@@ -262,6 +254,7 @@ def _register_bilibili_matchers() -> None:
         ).handle()
         @UniHelper.with_reaction
         async def _(bv: Match[str], page: Match[int]):
+            bilip = cast("BilibiliParser", REGISTRY.instance(parser_cls))
             bvid = bv.result
 
             page_idx = page.result - 1 if page.result > 0 else 0
@@ -294,6 +287,7 @@ def _register_bilibili_matchers() -> None:
             Alconna("blogin"), block=True, permission=SUPERUSER, rule=to_me()
         ).handle()
         async def _():
+            bilip = cast("BilibiliParser", REGISTRY.instance(parser_cls))
             last_receipt: Receipt | None = None
             qrcode = await bilip.login_with_qrcode()
             last_receipt = await UniMessage(await UniHelper.img_seg(qrcode)).send()

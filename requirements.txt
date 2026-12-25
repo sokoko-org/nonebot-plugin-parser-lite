@@ -5,6 +5,7 @@ aiosqlite>=0.17.0,<1.0.0
 msgspec>=0.20.0,<1.0.0
 beautifulsoup4>=4.12.0,<5.0.0
 Markdown>=3.6,<4.0
+certifi>=2024.12.14
 curl_cffi>=0.15.0,<1.0.0
 httpx[http2]>=0.20.0,<1.0.0
 nonebot-plugin-alconna>=0.59.4,<1.0.0

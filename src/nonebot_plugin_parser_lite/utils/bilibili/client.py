@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import gzip
 import struct
@@ -7,6 +8,7 @@ import uuid
 from google.protobuf.message import Message
 import httpx
 
+from ..http import http2_ssl_context, ssl_context
 from .bilibili.metadata import metadata_pb2
 from .bilibili.metadata.device import device_pb2
 from .bilibili.metadata.fawkes import fawkes_pb2
@@ -142,7 +144,7 @@ class BiliGRPCClient:
             http2=True,
             proxy=proxy,
             timeout=20.1,
-            verify=True,
+            verify=http2_ssl_context(),
             trust_env=False,
             limits=httpx.Limits(
                 max_connections=20,
@@ -193,18 +195,40 @@ class BiliGRPCClient:
         await self._client.aclose()
 
 
-HTTP_CLIENT = httpx.AsyncClient(
-    timeout=30.0,
-    verify=True,
-    trust_env=True,
-    headers=HEADERS,
-    follow_redirects=True,
-    limits=httpx.Limits(
-        max_connections=40,
-        max_keepalive_connections=40,
-    ),
-)
-GRPC_CLIENT = BiliGRPCClient()
+_http_client: httpx.AsyncClient | None = None
+_grpc_client: BiliGRPCClient | None = None
+
+
+def get_http_client() -> httpx.AsyncClient:
+    global _http_client
+    if _http_client is None:
+        _http_client = httpx.AsyncClient(
+            timeout=30.0,
+            verify=ssl_context(),
+            trust_env=True,
+            headers=HEADERS,
+            follow_redirects=True,
+            limits=httpx.Limits(
+                max_connections=40,
+                max_keepalive_connections=40,
+            ),
+        )
+    return _http_client
+
+
+def get_grpc_client() -> BiliGRPCClient:
+    global _grpc_client
+    if _grpc_client is None:
+        _grpc_client = BiliGRPCClient()
+    return _grpc_client
+
+
+async def close_clients() -> None:
+    """只关闭实际创建过的 HTTP 和 gRPC 客户端。"""
+    global _http_client, _grpc_client
+    clients = (_http_client, _grpc_client)
+    _http_client = _grpc_client = None
+    await asyncio.gather(*(client.aclose() for client in clients if client is not None))
 
 
 __all__ = [
@@ -215,11 +239,12 @@ __all__ = [
     "APPSEC",
     "BUVID",
     "GRPC_BASE_URL",
-    "GRPC_CLIENT",
     "HEADERS",
-    "HTTP_CLIENT",
     "BiliGRPCClient",
     "BiliGRPCError",
+    "close_clients",
     "generate_buvid",
     "get_bilibili_headers",
+    "get_grpc_client",
+    "get_http_client",
 ]

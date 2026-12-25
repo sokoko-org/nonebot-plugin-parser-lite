@@ -1,6 +1,6 @@
 from .bilibili.app.archive.middleware.v1 import preload_pb2
 from .bilibili.app.dynamic.v2 import opus_pb2
-from .client import GRPC_CLIENT
+from .client import get_grpc_client
 from .credential import Credential
 
 
@@ -28,7 +28,7 @@ class Opus:
                 local_time=8,
                 player_args=preload_pb2.PlayerArgs(qn=32, fnval=400),
             )
-            self.info = await GRPC_CLIENT.request(
+            self.info = await get_grpc_client().request(
                 "/bilibili.app.dynamic.v2.Opus/OpusDetail",
                 req,
                 opus_pb2.OpusDetailResp,

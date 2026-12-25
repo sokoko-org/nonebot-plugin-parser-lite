@@ -14,6 +14,7 @@ from httpx import AsyncClient, HTTPError, Response
 
 from ...constants import COMMON_TIMEOUT
 from ...exception import ParseException
+from ...utils.http import ssl_context
 from .client import QQ_HEADERS, QQMusicClient, QQMusicCredential
 
 QQ_APP_ID = "716027609"
@@ -56,6 +57,7 @@ class QQMusicQRLogin:
         self._client = client
         self._qrsig = ""
         self._http = AsyncClient(
+            verify=ssl_context(),
             headers={"User-Agent": QQ_HEADERS["User-Agent"]}, timeout=COMMON_TIMEOUT
         )
 

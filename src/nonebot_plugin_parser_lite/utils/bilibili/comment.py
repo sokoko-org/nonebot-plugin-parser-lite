@@ -1,7 +1,7 @@
 from enum import IntEnum
 
 from .bilibili.main.community.reply.v1 import reply_pb2
-from .client import GRPC_CLIENT
+from .client import get_grpc_client
 from .credential import Credential
 
 
@@ -45,7 +45,7 @@ async def get_comments(
     if type is CommentResourceType.DYNAMIC:
         req.extra = '{"spmid":"dt.dt-detail.0.0","from_spmid":""}'
         req.filter_tag_name = "全部"
-    return await GRPC_CLIENT.request(
+    return await get_grpc_client().request(
         "/bilibili.main.community.reply.v1.Reply/MainList",
         req,
         reply_pb2.MainListReply,
