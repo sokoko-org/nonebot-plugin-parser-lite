@@ -14,7 +14,7 @@ from .cdn import (
     normalize_cdn_domain,
     pick_cdn_domain,
 )
-from .client import GRPC_CLIENT, HTTP_CLIENT
+from .client import get_grpc_client, get_http_client
 from .credential import Credential
 from .exceptions import BiliHelperException
 from .sign import enc_app_sign, encWbi, getWbiKeys
@@ -244,7 +244,7 @@ class Video:
         """
         if not self.info:
             req = view_pb2.ViewReq(bvid=self.bvid)
-            self.info = await GRPC_CLIENT.request(
+            self.info = await get_grpc_client().request(
                 "/bilibili.app.view.v1.View/View",
                 req,
                 view_pb2.ViewReply,
@@ -292,7 +292,7 @@ class Video:
 
     async def get_info_legacy(self) -> view_pb2.ViewReply:
         """获取旧版视频详情"""
-        response = await HTTP_CLIENT.get(
+        response = await get_http_client().get(
             url="https://app.bilibili.com/x/v2/view",
             params=enc_app_sign(
                 {
@@ -398,7 +398,7 @@ class Video:
             download=0,
             force_host=2,
         )
-        return await GRPC_CLIENT.request(
+        return await get_grpc_client().request(
             "/bilibili.app.playurl.v1.PlayURL/PlayView",
             req,
             playurl_pb2.PlayViewReply,
@@ -437,7 +437,7 @@ class Video:
         }
 
         result = (
-            await HTTP_CLIENT.get(
+            await get_http_client().get(
                 url="https://api.bilibili.com/x/web-interface/view/conclusion/get",
                 params=encWbi(params, *(await getWbiKeys())),
                 cookies=self.credential.get_cookies() if self.credential else None,

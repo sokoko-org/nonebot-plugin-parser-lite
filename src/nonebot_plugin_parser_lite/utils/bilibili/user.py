@@ -3,7 +3,7 @@ from typing import Any
 from msgspec import Struct, convert, field
 
 from .bilibili.app.dynamic.v2 import dynamic_pb2
-from .client import ENVIRONMENT, GRPC_CLIENT, HTTP_CLIENT, MOBI_APP
+from .client import ENVIRONMENT, MOBI_APP, get_grpc_client, get_http_client
 from .credential import Credential
 from .exceptions import BiliHelperException
 from .live import LiveStatus
@@ -108,7 +108,7 @@ class User:
             return self._space_info
 
         result = (
-            await HTTP_CLIENT.get(
+            await get_http_client().get(
                 url="https://app.bilibili.com/x/v2/space",
                 params=enc_app_sign({"vmid": self.mid}),
                 headers={"app-key": MOBI_APP, "env": ENVIRONMENT},
@@ -153,7 +153,7 @@ class User:
             local_time=local_time,
             page=page,
         )
-        return await GRPC_CLIENT.request(
+        return await get_grpc_client().request(
             "/bilibili.app.dynamic.v2.Dynamic/DynSpace",
             request,
             dynamic_pb2.DynSpaceRsp,
@@ -172,7 +172,7 @@ class User:
         if page_size <= 0:
             raise BiliHelperException("page_size 必须大于 0")
         result = (
-            await HTTP_CLIENT.get(
+            await get_http_client().get(
                 url="https://app.bilibili.com/x/v2/space/archive/cursor",
                 params=enc_app_sign(
                     {
@@ -205,7 +205,7 @@ async def get_black_list(
     if page_index <= 0:
         raise BiliHelperException("page_index 必须大于或等于 1")
     result = (
-        await HTTP_CLIENT.get(
+        await get_http_client().get(
             url="https://api.bilibili.com/x/relation/blacks",
             params=enc_app_sign(
                 {

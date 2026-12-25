@@ -1,6 +1,6 @@
 from msgspec import Struct, convert, field
 
-from .client import HTTP_CLIENT, get_bilibili_headers
+from .client import get_bilibili_headers, get_http_client
 from .exceptions import BiliHelperException
 from .sign import enc_app_sign
 
@@ -107,7 +107,7 @@ class Bangumi:
             key: headers[key] for key in ("user-agent", "app-key", "env", "buvid")
         }
         result = (
-            await HTTP_CLIENT.get(
+            await get_http_client().get(
                 url="https://api.bilibili.com/pgc/view/v2/app/season",
                 params=enc_app_sign(params),
                 headers=headers,

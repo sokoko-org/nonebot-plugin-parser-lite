@@ -3,7 +3,7 @@ from enum import IntEnum
 
 from msgspec import Struct, convert
 
-from .client import HTTP_CLIENT
+from .client import get_http_client
 from .exceptions import BiliHelperException
 
 
@@ -73,7 +73,7 @@ class LiveRoom:
     async def get_room_info(self) -> LiveRoomInfo:
         """获取直播间信息"""
         result = (
-            await HTTP_CLIENT.get(
+            await get_http_client().get(
                 url="https://api.live.bilibili.com/room/v1/Room/get_info",
                 params={"room_id": self.room_display_id},
             )

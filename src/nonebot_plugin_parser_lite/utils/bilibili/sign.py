@@ -12,9 +12,9 @@ from .client import (
     APPKEY,
     APPSEC,
     BUILD,
-    HTTP_CLIENT,
     MOBI_APP,
     PLATFORM,
+    get_http_client,
 )
 
 AppParameter = str | int | float | bool
@@ -58,7 +58,7 @@ async def getWbiKeys() -> tuple[str, str]:
     now = int(time.time())
     if IMG_KEY and SUB_KEY and WBI_KEY_EXPIRE > now:
         return IMG_KEY, SUB_KEY
-    resp = await HTTP_CLIENT.get(url="https://api.bilibili.com/x/web-interface/nav")
+    resp = await get_http_client().get(url="https://api.bilibili.com/x/web-interface/nav")
     resp.raise_for_status()
     json_content = resp.json()
     img_url: str = json_content["data"]["wbi_img"]["img_url"]

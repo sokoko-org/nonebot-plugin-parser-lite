@@ -45,6 +45,7 @@ from ..data import (
 from ..download import DOWNLOADER as DOWNLOADER
 from ..download.task import DownloadTaskWrapper
 from ..exception import ParseException
+from ..utils.http import ssl_context
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -172,14 +173,11 @@ class BaseParser:
         self.qq_headers = QQ_HEADER.copy()
         self.timeout = COMMON_TIMEOUT
         self.httpx = AsyncClient(
-            headers=self.headers, timeout=self.timeout, follow_redirects=True
+            headers=self.headers,
+            timeout=self.timeout,
+            follow_redirects=True,
+            verify=ssl_context(),
         )
-
-    async def on_startup(self) -> None:
-        """解析器启动钩子，默认不执行任何操作
-
-        需要在启动时执行预热/刷新逻辑的解析器可覆写本方法
-        """
 
     async def aclose(self) -> None:
         """关闭底层 HTTP 客户端，释放连接等资源

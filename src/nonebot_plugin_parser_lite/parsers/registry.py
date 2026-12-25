@@ -13,8 +13,7 @@ class ParserRegistry:
 
     - :meth:`load` 按配置导入并记录启用的解析器类
     - 解析器实例按需惰性创建
-    - :meth:`run_startup` / :meth:`aclose_all` 遍历所有解析器，调用其
-      :meth:`BaseParser.on_startup` / :meth:`BaseParser.aclose`
+    - :meth:`aclose_all` 只关闭已经创建的解析器
     """
 
     def __init__(self) -> None:
@@ -77,40 +76,21 @@ class ParserRegistry:
             raise KeyError(f"未找到关键字 {keyword!r} 对应的 parser")
         return self.instance(parser_cls)
 
-    def get_parser_by_platform(self, platform: PlatformEnum) -> BaseParser | None:
-        """按平台枚举获取解析器实例，未启用该平台时返回 ``None``
-
-        仅在已启用（即已导入）的解析器中查找，禁用的平台不会被触碰
-        """
-        enabled = self.enabled_classes
-        for cls, inst in self._instances.items():
-            if cls.platform.name is platform and cls in enabled:
-                return inst
-
+    def class_for_platform(self, platform: PlatformEnum) -> type[BaseParser] | None:
+        """查找已启用平台的解析器类"""
         return next(
-            (
-                self.instance(cls)
-                for cls in self.enabled_classes
-                if cls.platform.name is platform
-            ),
+            (cls for cls in self.enabled_classes if cls.platform.name is platform),
             None,
         )
+
+    def get_parser_by_platform(self, platform: PlatformEnum) -> BaseParser | None:
+        """按平台惰性获取解析器实例"""
+        cls = self.class_for_platform(platform)
+        return self.instance(cls) if cls is not None else None
 
     @property
     def instances(self) -> list[BaseParser]:
         return list(self._instances.values())
-
-    async def run_startup(self) -> None:
-        """实例化所有启用的解析器并逐个执行其启动钩子
-
-        启动钩子相互独立，单个解析器失败不影响其它解析器
-        """
-        for parser_cls in self.enabled_classes:
-            try:
-                parser = self.instance(parser_cls)
-                await parser.on_startup()
-            except Exception:
-                logger.exception(f"解析器 {parser_cls.__name__} 启动失败")
 
     async def aclose_all(self) -> None:
         """并发关闭所有已实例化的解析器，释放其持有的资源
@@ -118,6 +98,7 @@ class ParserRegistry:
         单个解析器关闭失败不影响其它解析器，但会记录日志
         """
         parsers = self.instances
+        self._instances.clear()
         results = await asyncio.gather(
             *(parser.aclose() for parser in parsers),
             return_exceptions=True,
@@ -127,7 +108,7 @@ class ParserRegistry:
                 logger.error(f"解析器 {type(parser).__name__} 关闭失败: {result!r}")
 
     def reset(self) -> None:
-        """清空注册表（主要供测试使用）"""
+        """清空注册表"""
         self._enabled_classes = []
         self._instances = {}
         self._keyword_class_map = {}

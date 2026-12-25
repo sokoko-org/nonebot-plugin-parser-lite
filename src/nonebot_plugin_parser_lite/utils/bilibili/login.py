@@ -4,7 +4,7 @@ import time
 
 import qrcode
 
-from .client import HTTP_CLIENT
+from .client import get_http_client
 from .credential import Credential
 from .exceptions import BiliHelperException
 from .sign import enc_sign
@@ -52,7 +52,7 @@ class QrCodeLogin:
         生成二维码
         """
         result = (
-            await HTTP_CLIENT.post(
+            await get_http_client().post(
                 url="https://passport.bilibili.com/x/passport-tv-login/qrcode/auth_code",
                 params=enc_sign({"local_id": "0", "ts": int(time.time())}),
             )
@@ -81,7 +81,7 @@ class QrCodeLogin:
 
         :return: 二维码登录状态
         """
-        resp = await HTTP_CLIENT.post(
+        resp = await get_http_client().post(
             url="https://passport.bilibili.com/x/passport-tv-login/qrcode/poll",
             params=enc_sign(
                 {
