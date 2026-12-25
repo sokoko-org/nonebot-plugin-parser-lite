@@ -8,8 +8,6 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
-from PIL import Image
-
 
 def _rgb_string(hue: float, saturation: float = 0.65) -> str:
     return ", ".join(
@@ -24,6 +22,8 @@ def _fallback(identity: str, pixels: bytes = b"") -> str:
 
 @lru_cache(maxsize=128)
 def _logo_rgb(path: str, mtime_ns: int, size: int, identity: str) -> str:
+    from PIL import Image
+
     # mtime_ns 和 size 参与缓存键，替换图标后自动重新取色
     try:
         with Image.open(path) as source, source.convert("RGBA") as image:

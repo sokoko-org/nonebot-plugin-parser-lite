@@ -11,8 +11,6 @@ from typing import Any, TypedDict, TypeVar, cast
 
 from anyio import Path
 from nonebot import logger
-from PIL import Image
-import qrcode
 
 from ..data import (
     AudioContent,
@@ -353,6 +351,8 @@ async def _serialize_content(
 
 
 def _image_dimensions(path: Path) -> dict[str, Any]:
+    from PIL import Image
+
     with Image.open(str(path)) as image:
         width, height = image.size
         if Image.Image.getexif(image).get(274) in {5, 6, 7, 8}:
@@ -402,6 +402,8 @@ async def _path_to_uri(value: Any) -> str:
 
 
 def _build_qrcode(url: str, color_scheme: str) -> str:
+    import qrcode
+
     qr = qrcode.QRCode(version=1, error_correction=1, box_size=10, border=1)
     qr.add_data(url)
     qr.make(fit=True)
