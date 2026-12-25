@@ -1,5 +1,7 @@
 """将 Theme API 数据渲染为编码后的图片"""
 
+from __future__ import annotations
+
 import asyncio
 from collections.abc import Mapping
 from contextlib import closing
@@ -7,20 +9,21 @@ from contextlib import closing
 # from datetime import datetime
 from io import BytesIO
 import re
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from anyio import Path
-from jinja2 import Environment, FileSystemLoader
-from PIL import Image
 
 from ..config import gconfig, pconfig
 from ..utils.ffmpeg import FFmpeg
 from ..utils.log import logger
 from .context import ThemeData
-from .engine import render_html
 from .fonts import ensure_emoji_font, warmup_emoji_font
 from .lyric import lyric_lines
 from .theme import ThemeDefinition, ThemeManager, ThemeTemplate
+
+if TYPE_CHECKING:
+    from jinja2 import Environment
+    from PIL import Image
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -34,6 +37,8 @@ def _environment_for(root: Path) -> Environment:
     key = str(root)
     env = _ENVIRONMENTS.get(key)
     if env is None:
+        from jinja2 import Environment, FileSystemLoader
+
         env = Environment(
             loader=FileSystemLoader(key),
             enable_async=True,
@@ -83,6 +88,8 @@ async def render_template(
     image_format: Literal["jpeg", "webp"],
 ) -> tuple[Literal["jpeg", "webp"], bytes]:
     """渲染主题模板为图片；模板上下文只有 ``data``，并自动注入内置图标样式"""
+    from .engine import render_html
+
     env = _environment_for(template.root)
     html = await env.get_template(template.name).render_async(data=data)
     icon_css = await _get_icon_css()

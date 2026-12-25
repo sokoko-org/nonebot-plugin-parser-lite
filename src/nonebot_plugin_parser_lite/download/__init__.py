@@ -8,7 +8,6 @@ from urllib.parse import urlsplit
 
 import aiofiles
 from anyio import Path
-import puremagic
 from rich.progress import (
     BarColumn,
     DownloadColumn,
@@ -55,6 +54,8 @@ def _parse_content_encodings(value: str | None) -> tuple[str, ...]:
 
 
 async def _detect_file_suffix(file_path: Path, default_suffix: str) -> str:
+    import puremagic
+
     try:
         return await asyncio.to_thread(
             puremagic.from_file,

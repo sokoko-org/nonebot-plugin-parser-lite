@@ -7,7 +7,7 @@ from pydantic import BaseModel, field_validator, model_validator
 
 from .constants import PlatformEnum, SendComponent
 from .path import cache_dir, config_dir, data_dir
-from .utils.bilibili.video import BiliAudioQuality, BiliVideoCodecs, BiliVideoQuality
+from .utils.bilibili.quality import BiliAudioQuality, BiliVideoCodecs, BiliVideoQuality
 
 
 def parse_hm_to_minutes(value: str) -> int:

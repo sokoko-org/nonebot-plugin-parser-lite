@@ -1,19 +1,19 @@
 """emoji 样式，字体下载和渲染内存资源"""
 
+from __future__ import annotations
+
 import asyncio
 import base64
 from collections.abc import Callable, Coroutine, Iterable
 import contextlib
 from dataclasses import dataclass
-from functools import partial
+from functools import cache, partial
 import hashlib
 from io import BytesIO
 import tarfile
-from typing import Final, Literal, TypeVar
+from typing import TYPE_CHECKING, Final, Literal, TypeVar
 
-from bs4 import BeautifulSoup, Comment, Stylesheet
 from httpx import HTTPError
-import regex
 import ujson
 
 from ..download import DOWNLOADER
@@ -21,6 +21,10 @@ from ..download.client import RetryableDownloadError
 from ..exception import DownloadException
 from ..path import data_dir
 from ..utils.log import logger
+
+if TYPE_CHECKING:
+    from bs4 import BeautifulSoup
+    from regex import Pattern
 
 EmojiStyle = Literal["system", "twitter", "google"]
 T = TypeVar("T")
@@ -38,9 +42,6 @@ FONT_PACKAGES = {
         "package/files/noto-color-emoji-emoji-400-normal.woff2",
     ),
 }
-EMOJI = regex.compile(
-    r"(?=\p{Extended_Pictographic}|\p{Regional_Indicator}|[#*0-9]\uFE0F?\u20E3)\X"
-)
 
 SYSTEM_EMOJI_FAMILIES = (
     "Apple Color Emoji",
@@ -237,9 +238,21 @@ async def ensure_emoji_font(style: EmojiStyle) -> EmojiFont | None:
     return font
 
 
+@cache
+def _emoji_pattern() -> Pattern[str]:
+    import regex
+
+    return regex.compile(
+        r"(?=\p{Extended_Pictographic}|\p{Regional_Indicator}|[#*0-9]\uFE0F?\u20E3)\X"
+    )
+
+
 def apply_emoji_font(
     page: BeautifulSoup, font: EmojiFont | None, style: EmojiStyle
 ) -> None:
+    from bs4 import Comment, Stylesheet
+
+    emoji = _emoji_pattern()
     if font is not None:
         stylesheet = page.new_tag("style")
         # 须与解析出的 <style> 同类型，否则 get_text() 读不到，后续改写会清空它
@@ -257,7 +270,7 @@ def apply_emoji_font(
         ):
             continue
         matches = [
-            match for match in EMOJI.finditer(str(text)) if "\ufe0e" not in match[0]
+            match for match in emoji.finditer(str(text)) if "\ufe0e" not in match[0]
         ]
         if not matches:
             continue

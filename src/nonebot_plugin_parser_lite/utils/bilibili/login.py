@@ -2,8 +2,6 @@ from enum import Enum
 from io import BytesIO
 import time
 
-import qrcode
-
 from .client import get_http_client
 from .credential import Credential
 from .exceptions import BiliHelperException
@@ -61,6 +59,8 @@ class QrCodeLogin:
             raise BiliHelperException(result)
         self.link = result["data"]["url"]
         self.auth_code = result["data"]["auth_code"]
+        import qrcode
+
         qr = qrcode.QRCode(
             version=1,
             error_correction=1,
