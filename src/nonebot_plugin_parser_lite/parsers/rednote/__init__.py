@@ -10,6 +10,7 @@ from ..base import (
     PlatformEnum,
     handle,
     pconfig,
+    retry,
 )
 from .discovery import decoder as discoveryDecoder
 
@@ -42,6 +43,7 @@ class RedNoteParser(BaseParser):
         r"(?P<type>explore|search_result|discovery/item)/(?P<note_id>[0-9a-zA-Z]+)",
         params={"xsec_token": {}},
     )
+    @retry(max_retries=3)
     async def _parse_common(self, searched: MatchWithParams):
         # parse_type = searched["type"]
         note_id = searched["note_id"]
