@@ -108,7 +108,7 @@ async def _toggle_platform(
 ) -> None:
     if not platform.available:
         await UniMessage(
-            "请指定平台，例如：关闭平台解析 douyin\n"
+            "请指定平台\n"
             f"可选平台: {', '.join(p.value for p in PlatformEnum)}"
         ).send(reply_to=True)
         return
