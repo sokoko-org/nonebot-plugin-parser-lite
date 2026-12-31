@@ -37,6 +37,7 @@ from ..utils.cache import CacheManager
 from ..utils.common import LimitedSizeDict
 from .filter import _make_target_key, init_disabled_targets
 from .limit import ParseCooldown, ParseState
+from .platform_switch import init_disabled_platforms
 from .rule import Searched, SearchResult, _extract_text, on_keyword_regex
 from .stats import handle_global_stats as handle_global_stats
 from .stats import handle_stats as handle_stats
@@ -72,6 +73,7 @@ async def _on_startup() -> None:
     await cache_dir.mkdir(parents=True, exist_ok=True)
 
     await init_disabled_targets()
+    await init_disabled_platforms()
 
     try:
         await CacheManager.warmup_all()
