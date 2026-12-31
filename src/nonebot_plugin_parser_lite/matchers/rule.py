@@ -13,6 +13,7 @@ from nonebot_plugin_uninfo import Uninfo
 
 from ..constants import MatchRule, MatchWithParams
 from .filter import is_enabled
+from .platform_switch import keyword_enabled_for
 
 # 统一的状态键
 PSR_SEARCHED_KEY: Literal["psr-searched"] = "psr-searched"
@@ -152,6 +153,9 @@ class KeywordRegexRule:
             return False
         for rule in self.key_pattern_list:
             if searched := rule.match(text):
+                if not keyword_enabled_for(sess, rule.keyword):
+                    # 该会话/用户已关闭此平台解析，尝试下一个 keyword
+                    continue
                 state[PSR_SEARCHED_KEY] = SearchResult(
                     text=text, keyword=rule.keyword, searched=searched
                 )
