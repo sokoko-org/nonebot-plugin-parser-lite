@@ -313,6 +313,7 @@ def remove_nonebot_runtime(root: Path) -> None:
         root / PACKAGE / "render/forward.py",
         root / PACKAGE / "render/image_render.py",
         root / PACKAGE / "matchers/stats.py",
+        root / PACKAGE / "matchers/platform_switch.py",
     )
     for target in targets:
         if not target.exists() and not target.is_symlink():
