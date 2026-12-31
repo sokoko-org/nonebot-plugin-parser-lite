@@ -38,11 +38,13 @@ async def init_disabled_platforms() -> None:
         raw = json.loads(await _DISABLED_PLATFORMS_PATH.read_text(encoding="utf-8"))
         _DISABLED_PLATFORMS_MAP.clear()
         for target, platforms in raw.items():
-            try:
-                _DISABLED_PLATFORMS_MAP[target] = {PlatformEnum(p) for p in platforms}
-            except ValueError:
-                # 忽略未知平台（如旧版本残留），不影响其它条目
-                continue
+            known: set[PlatformEnum] = set()
+            for p in platforms:
+                try:
+                    known.add(PlatformEnum(p))
+                except ValueError:
+                    continue
+            _DISABLED_PLATFORMS_MAP[target] = known
 
 
 def platform_enabled_for(session: Uninfo, platform: PlatformEnum) -> bool:
